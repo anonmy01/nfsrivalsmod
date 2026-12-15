@@ -5,6 +5,8 @@ Veja corredores e policiais no radar, personalize os painéis do jogo e dispute 
 [![Baixar DLL — última versão](https://img.shields.io/badge/Baixar_DLL-%C3%9Altima_vers%C3%A3o-16803D?style=for-the-badge&logo=github&logoColor=white)](https://github.com/anonmy01/nfsrivalsmod/raw/refs/heads/main/dxgi.dll)
 [![Baixar ZIP — mod completo](https://img.shields.io/badge/Baixar_ZIP-Mod_completo-0969DA?style=for-the-badge&logo=github&logoColor=white)](https://github.com/anonmy01/nfsrivalsmod/archive/refs/heads/main.zip)
 
+**[Traduções para o jogo](https://www.mediafire.com/file/cww992qknoh94wx/Loc.rar/file)** (Loc.rar no MediaFire)
+
 **Primeira instalação?** Baixe o **ZIP**. Ele inclui a DLL e o catálogo de telemetria nas pastas corretas. Você precisa ter o jogo para Windows 64 bits instalado separadamente.
 
 **Já usa o mod?** O botão **Baixar DLL** aponta para a `dxgi.dll` mais recente publicada na branch `main`. Se o catálogo também mudou ou você estiver em dúvida, use o ZIP para atualizar os dois arquivos juntos.
