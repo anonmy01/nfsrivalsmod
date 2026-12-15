@@ -14,7 +14,33 @@ inline int slot=0;
 inline unsigned lapKey=0;
 inline bool mapOpen=false, guidance=true, marked=false;
 inline lan::Point destination{};
-inline std::vector<lan::Point> roads;
+inline roads::Atlas atlas;
+inline bool shareRoads=true,mapFailed=false,mapDamaged=false;
+inline lan::Tick saveMapAt=0,routeAt=0;
+inline std::vector<lan::Point> path;
+inline lan::Point mapHeading{};
+inline constexpr const char* placeTypes[]={"Favorito","Esconderijo","Oficina","Encontro"};
+inline lan::Course itinerary;
+inline unsigned stopIndex=0;
+inline void Navigate(const lan::Point& target,bool keepStops=false) {
+    if (!keepStops) { itinerary={}; stopIndex=0; }
+    destination=target; marked=true;
+    path=run.live?atlas.Route(run.previous,target):std::vector<lan::Point>{};
+    routeAt=GetTickCount64()+1000;
+}
+inline void ClearRoute() { marked=false; path.clear(); itinerary={}; stopIndex=0; }
+inline void FollowCourse(const lan::Course& course) {
+    if (!course.count || !course.Valid()) return;
+    itinerary=course; stopIndex=0;
+    Navigate(itinerary.gates[0],true);
+}
+inline void AdvanceRoute(bool continuous,lan::Tick now) {
+    if (!marked) return;
+    if (itinerary.count && lan::Distance(run.previous,destination)<=25) {
+        if (++stopIndex==itinerary.count) { ClearRoute(); return; }
+        Navigate(itinerary.gates[stopIndex],true);
+    } else if (!continuous || now>=routeAt) Navigate(destination,true);
+}
 inline auto& replay=run.replay;
 inline lan::Tick saveAt=0, until=0;
 inline bool failed=false, loaded=false;
@@ -60,12 +86,20 @@ inline void Load() {
     };
     restore(L".arcade",run.book);
     restore(L".liga",league);
+    const auto mapFile=hud::store.path+L".mapa";
+    mapDamaged=!hud::Store::Read(mapFile,[](FILE* file){return atlas.Read(file);}) &&
+        (GetFileAttributesW(mapFile.c_str())!=INVALID_FILE_ATTRIBUTES || GetFileAttributesW((mapFile+L".bak").c_str())!=INVALID_FILE_ATTRIBUTES);
     const auto careerPath=hud::store.path+L".carreira";
     if (!hud::Store::Read(careerPath,[](FILE* file){return arcade::Career::Read(file,season.data);}) &&
         GetFileAttributesW(careerPath.c_str())!=INVALID_FILE_ATTRIBUTES) failed=true;
     ReadLap(slot);
 }
 inline void Flush(lan::Tick now,bool force=false) {
+    if (loaded && atlas.dirty && !mapDamaged && (force || now>=saveMapAt)) {
+        const auto data=atlas.Encode();
+        mapFailed=atlas.dirty=!hud::Store::WriteBytes(hud::store.path+L".mapa",data.data(),data.size());
+        saveMapAt=now+5000;
+    }
     if (!loaded || (!run.dirty && !season.dirty && !leagueDirty) || (!force && now<saveAt)) return;
     saveAt=now+15000;
     if (run.dirty) run.dirty=!hud::Store::WriteBytes(hud::store.path+L".arcade",&run.book,sizeof(run.book));
@@ -80,7 +114,9 @@ inline void Update(const esp::Snapshot* world,lan::Tick now) {
         for (const auto& car:world->entities)
             if (car.selected && now>=car.observedAt && now-car.observedAt<250) player=&car;
     if (!player) {
-        if (run.live) { run.Break(); Flush(now,true); }
+        const bool wasLive=run.live;
+        if (wasLive) { run.Break(); path.clear(); routeAt=0; }
+        Flush(now,wasLive);
         return;
     }
     bool police=false;
@@ -90,14 +126,17 @@ inline void Update(const esp::Snapshot* world,lan::Tick now) {
             lan::Distance(player->position,car.position)<=150) police=true;
     const unsigned date=Date(),before=run.book.sessions[0].points;
     const bool wasPlaying=replay.playing;
+    const auto start=run.previous;
+    const auto elapsed=player->observedAt-run.at;
+    const bool continuous=run.live && run.identity==player->identity && elapsed && elapsed<250 &&
+        lan::Distance(start,player->position)<=6+elapsed*.32f;
     run.Sample(*player,police,date);
     if (!run.live) return;
     const auto points=run.book.sessions[0].points;
     season.Update(*player,police,date,points>=before?points-before:0);
-    if (roads.empty() || lan::Distance(roads.back(),player->position)>12) {
-        if (roads.size()>=4096) roads.erase(roads.begin(),roads.begin()+512);
-        roads.push_back(player->position);
-    }
+    if (continuous && run.driving.flight<160) atlas.Trace(start,player->position);
+    mapHeading=player->forwardValid?player->forward:lan::Point{};
+    AdvanceRoute(continuous,now);
     const bool best=wasPlaying && replay.finished && season.data.SaveTime(lapKey,replay);
     if (best && replay.elapsed<replay.saved.back().ms) season.Award(8,"Conquista   /   Mais rápido que o fantasma");
     if (run.notice) { Notify(run.notice); run.notice=nullptr; }
@@ -127,6 +166,12 @@ inline void Hud(const esp::Entity* player,const esp::Snapshot* world,const ghost
         top-=bounds.y+14;
     };
     char text[128];
+    if (guidance && run.live) {
+        if (const auto* place=atlas.Nearby(run.previous)) {
+            snprintf(text,sizeof(text),"%s    /    %s    %.0f m",placeTypes[place->type],place->name,lan::Distance(place->position,run.previous));
+            line(text);
+        }
+    }
     if (season.trial!=arcade::Free) {
         if (season.trial==arcade::Drag) sprintf_s(text,"Arrancada   %.0f / %d m   %.2f s",season.meters,season.lengths[season.distance],season.time*.001);
         if (season.trial==arcade::Drift) sprintf_s(text,"Drift   %u pts   %.1f / 60 s",season.score,season.time*.001);

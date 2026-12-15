@@ -5,8 +5,8 @@
 **Por onde retomar** — Ao receber “continuar”, avançar uma etapa e publicar a entrega no repositório privado. O teste em dois PCs da 15.00 segue pendente. A lista de ideias fora destas quatro etapas serve como contexto.
 
 1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
-2. **Mapa inteligente · próxima** — Salvar e compartilhar estradas, criar destinos e rotas, identificar esconderijos, oficinas e pontos de encontro, adicionar zoom e navegação ao mapa ampliado.
-3. **Telemetria avançada** — Validar marcha, RPM e nitro, identificar perseguições, fugas, garagem, pausa e carregamento, aprimorar saltos e drift e conferir orientação completa.
+2. **Mapa inteligente · 15.10 compilada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. Falta validar em pista e em dois PCs.
+3. **Telemetria avançada · próxima** — Validar marcha, RPM e nitro, identificar perseguições, fugas, garagem, pausa e carregamento, aprimorar saltos e drift e conferir orientação completa.
 4. **Interface 4.0** — Reformular o menu, personalizar temas, editar o HUD por arraste e criar central de notificações e painel de diagnóstico e desempenho.
 
 | Etapa | Situação | Próxima evidência útil |
@@ -15,6 +15,7 @@
 | 14.50 · Física e telemetria | Instalada e publicada | Validar eixos, marcha, RPM e nitro em dois carros |
 | 14.60 · LAN unificada | Substituída pela 15.00 | Backup local da DLL e do catálogo conferido |
 | 15.00 · LAN 4.0 | Instalada neste PC | Conferir placa, manobras, reconexão e classificação em dois PCs |
+| 15.10 · Mapa inteligente | Pacote pronto | Instalar nos dois PCs e validar persistência, LAN e navegação |
 
 Uma caixa marcada indica que o recurso descrito existe na versão indicada. As caixas abertas com **Validar** ou **Parcial** registram o que falta comprovar ou completar. **Investigar** indica uma hipótese cuja viabilidade continua em aberto. As demais caixas abertas são propostas.
 
@@ -29,7 +30,7 @@ Uma caixa marcada indica que o recurso descrito existe na versão indicada. As c
 | 5 | Confirmar inclinação e rotação | Alinhar o fantasma com rampas e curvas |
 | 6 | Investigar acelerador, freio e direção | Analisar manobras e comparar voltas |
 | 7 | Investigar eventos e checkpoints | Integrar a carreira às provas originais |
-| 8 | Salvar o mapa entre partidas | Explorar e navegar por trajetos conhecidos |
+| 8 | Validar o mapa entre partidas | Explorar e navegar por trajetos conhecidos |
 | 9 | Melhorar a sincronização da LAN | Reduzir saltos e preservar o progresso após quedas |
 | 10 | Salvar campeonatos e rivalidades | Continuar a disputa em outro dia |
 
@@ -161,10 +162,12 @@ Fugitivo usa proximidade e velocidade como aproximação. Os dados de configura�
 
 ## 5. Radar 5.0 e mapa inteligente
 
-- [ ] Salvar estradas percorridas entre partidas e combinar descobertas dos dois PCs.
-- [ ] Identificar cruzamentos e separar vias sobrepostas em pontes e túneis usando altura.
-- [ ] Criar navegação pelas rotas conhecidas, destinos por clique e favoritos nomeados.
-- [ ] Permitir zoom pela roda do mouse, arrastar o mapa e alternar entre norte fixo e direção do carro.
+- [x] **15.10** — Salvar estradas percorridas entre partidas e combinar descobertas via LAN.
+- [x] **15.10** — Conectar trechos pela célula XYZ comum, separando níveis de altura diferentes.
+- [x] **15.10** — Criar navegação pelas rotas conhecidas, destinos por clique e favoritos nomeados.
+- [x] **15.10** — Permitir zoom pela roda do mouse, arrastar o mapa e alternar entre norte fixo e direção do carro.
+- [x] **15.10** — Cadastrar esconderijos, oficinas e encontros e avisar ao se aproximar deles.
+- [ ] **Validar** — Dois PCs em pistas diferentes, reinício, viadutos e destinos. Falta identificar automaticamente os locais oficiais sem cadastro.
 - [x] **14.50** — Manter rastros e prever trajetórias em curvas com o vetor de velocidade e a taxa de mudança de direção. Avaliar aproximação em três dimensões.
 - [ ] Distinguir veículos parados e melhorar os avisos de aproximação rápida e risco de colisão.
 - [ ] Refinar indicadores acima e abaixo do jogador e filtros por categoria e amigos.
@@ -250,3 +253,4 @@ Ao avançar, marcar apenas o escopo concluído e registrar a versão, a data, a 
 | 15/12/2026 | 14.60 | Sala por IP e descoberta, Duelo integrado, câmera e fantasma | Testes UDP locais, HUD simulado, ZIP, hashes instalados e 20 exportações conferidos | Atualizar o PC do pai e repetir o teste dos prints nos dois PCs |
 | 15/12/2026 | 14.60 | Projeto de desenvolvimento privado e ZIP de instalação | Cópia limpa compilada fora do jogo, testes C++, HUD, entrada, câmera e empacotamento aprovados | Validar o fantasma em dois PCs reais |
 | 15/12/2026 | 15.00 | LAN 4.0, fantasma, efeitos, reconexão e liga | Build x64, UDP local, WARP, câmera, entrada, liga, 20 exportações, ZIP e hashes aprovados | Conferir em dois PCs reais e seguir para a etapa 2 |
+| 15/12/2026 | 15.10 | Etapa 2, mapa persistente, LAN, favoritos e rotas | Build x64, UDP local, WARP, mouse, recuperação, exportações e ZIP aprovados | Testar em pista e retomar pela etapa 3 |

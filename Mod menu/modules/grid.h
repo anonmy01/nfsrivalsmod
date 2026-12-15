@@ -1,5 +1,6 @@
 #pragma once
 #include "lan_race.h"
+#include "../core/road_map.h"
 #include <algorithm>
 #include <cmath>
 
@@ -163,6 +164,9 @@ struct Room {
         bool Disconnected(Tick now) const { return at && (now-at>=250 || now-confirmed>=HostTimeout); }
     };
     std::array<Channel,Seats> channels{};
+    struct RoadSync { unsigned incoming=0,outgoing=0; };
+    std::array<RoadSync,Seats> sync{};
+    Tick sharedAt=0;
     std::array<Quality,Seats> quality{};
     unsigned Age(unsigned slot,Tick now) const {
         const auto stamp=host?channels[slot].at:seen;
@@ -176,7 +180,7 @@ struct Room {
     int Open(bool hosting,unsigned id,unsigned short port=RoomPort);
     void Close();
     void Join(unsigned ip,unsigned room);
-    void Pump(Tick now,unsigned short port=RoomPort);
+    void Pump(Tick now,unsigned short port=RoomPort,roads::Atlas* atlas=nullptr);
     bool Start(Tick now) {
         if (!host || !grid.Ready()) return false;
         grid.origin=self.pos;

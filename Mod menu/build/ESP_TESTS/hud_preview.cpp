@@ -76,8 +76,8 @@ static void TestRadar() {
     assert(trail.count==1);
     trail.Observe(8,{0,0,-100},100,1300);
     assert(trail.count==1);
-    assert(updates::Version("; RivalsMod 15.01\r\n")>updates::Installed());
-    assert(updates::Version("; RivalsMod 15.00\n")==updates::Installed());
+    assert(updates::Version("; RivalsMod 15.11\r\n")>updates::Installed());
+    assert(updates::Version("; RivalsMod 15.10\n")==updates::Installed());
     assert(updates::Version("; RivalsMod 13.2X\n")<0 && updates::Version("404")<0);
     puts("PASS adaptive zoom, smooth turning, approach, receding, stale, identity, teleport, versions");
     auto old=hud::Encode();
@@ -136,7 +136,27 @@ int main(int argc,char** argv) {
         car.healthMaximumCandidate=100.f;
     }
     assert(HudRows(sample).empty());
-    for(int pass=0;pass<13;++pass) {
+    for(int pass=0;pass<14;++pass) {
+        if (pass==13) {
+            auto road=[](lan::Point start,lan::Point end) {
+                const int steps=int(lan::Distance(start,end)/16)+1;
+                auto last=start;
+                for (int step=1;step<=steps;++step) {
+                    lan::Point next{};
+                    for (int axis=0;axis<3;++axis) next[axis]=start[axis]+(end[axis]-start[axis])*step/steps;
+                    club::atlas.Trace(last,next); last=next;
+                }
+            };
+            for (float height:{-400.f,0.f,400.f}) {
+                road({-900,0,height},{400,0,height});
+                road({400,0,height},{760,0,height+216});
+            }
+            road({-560,0,-400},{-560,0,400}); road({0,0,0},{400,0,400});
+            road({400,0,-400},{400,0,400}); road({-160,0,-400},{-160,0,400});
+            club::atlas.places={{{-560,0,400},1,"Serra Azul"},{{400,0,-400},2,"Oficina Sul"},{{-160,0,-400},3,"Ponte"}};
+            club::run.live=true; club::run.previous={}; club::Navigate({760,0,616});
+            assert(!club::path.empty());
+        }
         if (pass==11) {
             g_page=Page::Arcade;
             club::loaded=true;
@@ -180,14 +200,17 @@ int main(int argc,char** argv) {
             for(int frame=0;frame<3;++frame) {
                 ImGui_ImplDX11_NewFrame();
                 ImGui::NewFrame();
-                if (pass==9 || pass==10) drawDuel();
+                if (pass==13) club::Map(nullptr);
+                else if (pass==9 || pass==10) drawDuel();
                 else overlay::DrawOverlayWindow();
                 ImGui::Render();
             }
         }
         ImGui_ImplDX11_NewFrame();
         ImGui::NewFrame();
-        if (pass==9 || pass==10) {
+        if (pass==13) {
+            club::Map(nullptr);
+        } else if (pass==9 || pass==10) {
             drawDuel();
         } else if (pass==7) {
             esp::Matrix view{};
@@ -337,7 +360,7 @@ int main(int argc,char** argv) {
         D3D11_MAPPED_SUBRESOURCE mapped{};
         if(FAILED(context->Map(staging,0,D3D11_MAP_READ,0,&mapped))) return 4;
         FILE* output=nullptr;
-        fopen_s(&output,(std::to_string(width)+(pass==12?"-lan.rgba":pass==11?"-arcade.rgba":pass==10?"-duel-result.rgba":pass==9?"-duel.rgba":pass==8?"-session-menu.rgba":pass==7?"-ghost.rgba":pass==6?"-fixed.rgba":pass==4?"-editor.rgba":pass>=3?"-menu.rgba":"-full.rgba")).c_str(),"wb");
+        fopen_s(&output,(std::to_string(width)+(pass==13?"-map.rgba":pass==12?"-lan.rgba":pass==11?"-arcade.rgba":pass==10?"-duel-result.rgba":pass==9?"-duel.rgba":pass==8?"-session-menu.rgba":pass==7?"-ghost.rgba":pass==6?"-fixed.rgba":pass==4?"-editor.rgba":pass>=3?"-menu.rgba":"-full.rgba")).c_str(),"wb");
         for(unsigned row=0;row<desc.Height;++row) fwrite(static_cast<char*>(mapped.pData)+mapped.RowPitch*row,4,width,output);
         fclose(output);
         context->Unmap(staging,0);
@@ -384,6 +407,26 @@ int main(int argc,char** argv) {
     puts("PASS independent interface profiles and radar settings");
     puts("PASS drag, resize, settings round trip");
     hud::store.path=test.path+L".sandbox";
+    const auto mapFile=hud::store.path+L".mapa";
+    const auto count=club::atlas.edges.size();
+    club::Flush(10,true);
+    assert(!club::mapFailed && !club::atlas.dirty);
+    auto damaged=club::atlas.Encode(); damaged.back()^=1;
+    assert(hud::Store::WriteBytes(mapFile,damaged.data(),damaged.size()));
+    club::atlas={}; club::loaded=false; club::Load();
+    assert(!club::mapDamaged && club::atlas.edges.size()==count && club::atlas.places.size()==3);
+    assert(club::atlas.places[1].type==2 && !strcmp(club::atlas.places[1].name,"Oficina Sul"));
+    assert(club::atlas.Route({},{760,0,616})==club::path);
+    lan::Course planned;
+    assert(planned.Add({400,0,400}) && planned.Add({760,0,616}));
+    club::FollowCourse(planned);
+    assert(club::destination==planned.gates[0] && !club::path.empty());
+    club::run.previous=planned.gates[0]; club::AdvanceRoute(true,100);
+    assert(club::destination==planned.gates[1] && !club::path.empty());
+    club::run.previous=planned.gates[1]; club::AdvanceRoute(true,200);
+    assert(!club::marked && club::path.empty());
+    puts("PASS multi-stop route, advance and arrival");
+    puts("PASS map persistence, named places, checksum, backup and restored route");
     lan::Grid result;
     result.phase=lan::Results;
     auto& first=result.pilots[0]; auto& second=result.pilots[1];

@@ -4,6 +4,16 @@ Atualização em 15 de dezembro de 2026. Projeto local no Windows, em `C:\Progra
 
 ## Próxima retomada
 
+**15/12/2026 — Etapa 2 de 4, Mapa inteligente 15.10.** Pacote pronto em `Mod menu/build/RivalsMod-LAN-15.10.zip`. A DLL e o catálogo instalados neste PC continuam na 15.00, sem substituição ou backup novo. O catálogo 15.10 está no clone de publicação e no ZIP. Para testar, instalar nos dois PCs com o jogo fechado, guardando a versão anterior. Seguir [guia](GUIA_14.md). Na próxima solicitação de continuidade, a etapa 3 é **Telemetria avançada**. O [progresso](PROGRESSO.md) mantém as validações pendentes.
+
+**Implementação.** `core/road_map.h`, `ui/map_panel.h`, `ui/arcade_panel.h`, `modules/lan_race.cpp` e integração com radar, sala e cursor. O mapa usa `%LOCALAPPDATA%\RivalsMod\interface.dat.mapa` e `.bak`, até 150 mil trechos e 128 favoritos. Salva a cada cinco segundos quando há alterações. A LAN compartilha também o histórico de estradas por padrão, com opção de desligar na sala. Os locais ficam privados. `M` abre o mapa com zoom, arraste, orientação, destinos e percurso do Arcade de até nove pontos. O trajeto estimado depende das vias percorridas. Esconderijos, oficinas e encontros exigem cadastro manual, com aviso de proximidade. Não há fonte validada de posições oficiais.
+
+**Testes locais.** Release x64 `b2v15.10-lan`, velocidade, sessão, LAN em loopback com união de 128 trechos e favoritos privados, ponte e cruzamento sintéticos, dados inválidos, proximidade, rota com paradas, backup após corrupção, clique, roda, arraste, F1, foco e WARP aprovados. Prévia simulada `build/ESP_TESTS/mapa-15-10.png`. Conferidos os 20 nomes e ordinais e os hashes SHA-256 do ZIP por entrada. DLL `FC2308B27950C10F1E4A3BF1B46D3F8CEC681AC3A283AC93E5B06ECC0B6E93F5`, catálogo `50BE6E82584BA3EFF2118709D009EE90B3728D959C16D0263F0A7C09A00C5BD5`, ZIP `4D8F36B9408ECB582C028007AFAF353B05A3400D051CBAAB86510F711F9709B4`.
+
+**Pista e log.** Sem novo log do jogo ou relato de uso da 15.10. Conferir a troca entre PCs, persistência após reiniciar, uso do mouse, possível conflito de `M` com o mapa original, custo de mapas grandes e cruzamentos em desnível. A grade 8 × 3 × 8 m pode unir vias vizinhas e o clique não distingue níveis sobrepostos.
+
+## Histórico da 15.00
+
 **15/12/2026 — Etapa 1 de 4, LAN 4.0, versão 15.00.** Implementação instalada no PC de origem. Ao receber “continuar” sem outro escopo, seguir para a **etapa 2, Mapa inteligente**. O pedido é fazer uma etapa por vez, registrar os testes, atualizar o GitHub privado ao concluir cada entrega e deixar a próxima indicada. O [progresso](PROGRESSO.md) lista as etapas 2 a 4. Para retomar em outro PC, use o README da `main` de `anonmy01/nfsrivalsmod` em um clone separado do jogo. Confira a revisão remota e a instalação local.
 
 **LAN 4.0.** A câmera e o carro selecionado usam a mesma leitura recente. O fantasma usa o XYZ recebido sem deslocamento em direção ao piloto local. Posições com 250 ms ou mais são ocultadas. A projeção exige câmera válida ou estimativa manual marcada com `~`. A sala transmite inclinação, fase das rodas e estados estimados de drift, salto e frenagem. O modelo recebeu faróis, lanternas, rodas e fumaça. É uma projeção sem colisão. A 15.00 mudou o protocolo, inclusive na descoberta. Atualizar os dois PCs.

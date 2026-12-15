@@ -13,6 +13,7 @@
 #include "lan_ghost.h"
 #include "arcade_panel.h"
 #include "grid_panel.h"
+#include "map_panel.h"
 #endif
 #include <windows.h>
 #include <imgui.h>
@@ -292,16 +293,15 @@ void DrawRadarAndSelected(bool fresh,std::uint64_t now=GetTickCount64()) {
     bool collision=false;
 #ifdef NFSMOD_LAN
     if (club::guidance) {
-        const auto& roads=club::roads;
-        radar::Contact prior;
-        bool linked=false;
-        for (size_t index=roads.size()>400?roads.size()-400:0;index<roads.size();++index) {
-            radar::Contact contact;
-            const bool inside=radar::Project(frame,selected->position,roads[index],motion.range,prefs.expandNear,false,contact);
-            if (inside && linked && lan::Distance(roads[index],roads[index-1])<45)
-                draw->AddLine(offset(center,prior.bearing,prior.radius*80),offset(center,contact.bearing,contact.radius*80),IM_COL32(131,166,202,118),3*scale);
-            linked=inside; prior=contact;
-        }
+        auto segment=[&](const auto& first,const auto& second,ImU32 color,float width) {
+            radar::Contact start,end;
+            if (std::abs(first[0]-selected->position[0])>motion.range || std::abs(first[2]-selected->position[2])>motion.range) return;
+            if (radar::Project(frame,selected->position,first,motion.range,prefs.expandNear,false,start) &&
+                radar::Project(frame,selected->position,second,motion.range,prefs.expandNear,false,end))
+                draw->AddLine(offset(center,start.bearing,start.radius*80),offset(center,end.bearing,end.radius*80),color,width*scale);
+        };
+        for (const auto& edge:club::atlas.edges) segment(edge.first.Center(),edge.second.Center(),IM_COL32(131,166,202,118),3);
+        for (size_t index=1;index<club::path.size();++index) segment(club::path[index-1],club::path[index],goalTint,4);
     }
 #endif
     float nearestRear=101;
@@ -540,8 +540,8 @@ void DrawEspControls() {
 #ifdef NFSMOD_LAN
     ImGui::Checkbox("Traçado, desnível e risco de colisão",&club::guidance);
     ImGui::Checkbox("Mapa ampliado ao fechar o menu (tecla M)",&club::mapOpen);
-    if (club::run.live && ImGui::Button("Marcar posição atual")) { club::destination=club::run.previous; club::marked=true; }
-    if (club::marked && ImGui::Button("Remover destino")) club::marked=false;
+    if (club::run.live && ImGui::Button("Marcar posição atual")) club::Navigate(club::run.previous);
+    if (club::marked && ImGui::Button("Remover destino")) club::ClearRoute();
 #endif
     if (radarVisible) {
         auto& prefs=hud::prefs;
@@ -573,6 +573,7 @@ void UpdateEspToggle(bool focused, bool positionDemand, bool visible, bool allow
 #ifdef NFSMOD_LAN
     static bool previousMap=false;
     const bool keyMap=(GetAsyncKeyState('M')&0x8000)!=0;
+    if (!focused || !visible) club::mapOpen=false;
     if (allowToggle && keyMap && !previousMap && (!ImGui::GetCurrentContext() || !ImGui::GetIO().WantTextInput)) club::mapOpen=!club::mapOpen;
     previousMap=keyMap;
 #endif
@@ -596,7 +597,7 @@ void UpdateEspToggle(bool focused, bool positionDemand, bool visible, bool allow
     demand=true;
 #endif
 #ifdef NFSMOD_LAN
-    demand=demand || LanActive();
+    demand=demand || LanActive() || club::mapOpen;
 #endif
     esp::Heartbeat(focused && demand);
     if (focused && demand) {
@@ -610,6 +611,9 @@ void UpdateEspToggle(bool focused, bool positionDemand, bool visible, bool allow
     hud::Measure(hud::Arcade,[]{ club::Update(latest.get(),GetTickCount64()); });
 #endif
 }
+#ifdef NFSMOD_LAN
+bool MapVisible() { return club::mapOpen; }
+#endif
 bool EspHudActive() {
 #ifdef NFSMOD_LAN
     if (LanActive() || club::mapOpen || club::season.trial!=arcade::Free || club::instruments || club::run.challenge!=arcade::Challenge::Off || club::replay.recording || club::replay.waiting || club::replay.playing || GetTickCount64()<club::until) return true;
@@ -624,13 +628,14 @@ void DrawEspHud(bool visible) {
     const bool displayFresh=latest && latest->managerIdentity && latest->at<=now &&
         now-latest->at<250 && display->at && now>=display->at && now-display->at<250;
 #ifdef NFSMOD_LAN
-    if (LanActive()) hud::Measure(hud::Network,[&]{ club::DriveRoom(gameFocused?latest.get():nullptr,ghostOptions,now,visible); });
-    if (visible) hud::Measure(hud::Drawing,[&]{ club::Hud(SelectedVehicle(displayFresh),latest.get(),ghostOptions,now); });
+    const bool driving=visible && !club::mapOpen;
+    if (LanActive()) hud::Measure(hud::Network,[&]{ club::DriveRoom(gameFocused?latest.get():nullptr,ghostOptions,now,driving); });
+    if (driving) hud::Measure(hud::Drawing,[&]{ club::Hud(SelectedVehicle(displayFresh),latest.get(),ghostOptions,now); });
 #endif
     if (!visible) return;
 #ifdef NFSMOD_LAN
-    if (club::mapOpen && displayFresh) {
-        hud::Measure(hud::Map,[]{ club::Map(*display); });
+    if (club::mapOpen) {
+        hud::Measure(hud::Map,[&]{ club::Map(displayFresh?display:nullptr); });
         return;
     }
 #endif

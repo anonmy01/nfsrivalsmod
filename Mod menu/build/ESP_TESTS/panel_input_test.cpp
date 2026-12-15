@@ -84,6 +84,20 @@ int main(int argc,char**) {
         frame(); frame(); frame();
         if (IsPanelVisible() || s_cursorReleased || cursorCount!=-1) return 17;
         puts("PASS mouse");
+        frame('M'); frame();
+        if (!MapVisible() || !s_cursorReleased || !io.MouseDrawCursor) return 24;
+        cursor={1166,550}; frame(); frame(VK_LBUTTON); frame(); frame();
+        if (!club::marked || std::abs(club::destination[0]-50/.675f)>2) return 25;
+        io.AddMouseWheelEvent(0,1); frame(); frame();
+        if (club::mapView.zoom<=1 || club::mapView.follow) return 26;
+        const auto anchor=club::mapView.center;
+        frame(VK_LBUTTON); cursor.x+=90; frame(VK_LBUTTON); frame(); frame();
+        if (club::mapView.center==anchor || std::abs(club::destination[0]-50/.675f)>2) return 27;
+        frame('M'); frame();
+        if (MapVisible() || s_cursorReleased || cursorCount!=-1) return 28;
+        frame('M'); frame(); frame(VK_F1); frame();
+        if (MapVisible() || s_cursorReleased || cursorCount!=-1) return 29;
+        puts("PASS map click, wheel, drag, M, F1 and cursor release");
     } else {
         nfsmod::lan::Room peer;
         if (club::room.Open(false,22,0) || peer.Open(true,11)) return 20;

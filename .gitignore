@@ -36,6 +36,7 @@ __pycache__/
 !/Mod menu/build/ESP_TESTS/*.bat
 !/Mod menu/build/ESP_TESTS/fantasma-14-60.png
 !/Mod menu/build/ESP_TESTS/fantasma-15-00.png
+!/Mod menu/build/ESP_TESTS/mapa-15-10.png
 /Mod menu/offsets/*
 !/Mod menu/offsets/telemetry_catalog.ini
 /Mod menu/docs/*.json

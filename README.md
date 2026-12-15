@@ -1,4 +1,4 @@
-# RivalsMod • 15.00
+# RivalsMod • 15.10
 
 Menu em português para **Need for Speed Rivals no Windows x64**. Ajuste o HUD, acompanhe os veículos pelo radar, registre voltas e encontre outros pilotos na rede local. O **LAN 4.0** traz um novo fantasma, reconexão durante a prova e um campeonato que continua entre partidas.
 
@@ -36,9 +36,17 @@ Para remover o mod, feche o jogo, retire os dois arquivos instalados e restaure 
 
 Em **Interface**, ajuste posição, tamanho, cores e transparência. Em **Veículo e radar**, configure o alcance e os filtros. Em **Arcade**, acompanhe a carreira, treine drift, grave fantasmas e confira a telemetria. O [guia de pista](Mod%20menu/GUIA_14.md) detalha as provas e os testes.
 
+## Mapa inteligente
+
+Pressione **M**, arraste o mapa e use a roda ou **+ / –** para ampliar. Clique na estrada para calcular uma rota em laranja. Se faltar ligação entre os trechos, o mapa mostra apenas a distância direta. Em **Percurso do Arcade**, adicione até nove paradas e pressione **Navegar**.
+
+Use **Minha posição**, escolha o tipo de local e pressione **Salvar local**. Oficinas, esconderijos e encontros dependem do cadastro manual. O mod avisa quando você voltar a passar perto. Os nomes e favoritos ficam neste PC. Em **Sala LAN**, a troca de estradas começa ativada e inclui trajetos anteriores. Desmarque **Compartilhar estradas** antes de entrar para ficar de fora.
+
+![Prévia do mapa no ImGui com estradas e locais simulados](Mod%20menu/build/ESP_TESTS/mapa-15-10.png)
+
 ## Sala LAN
 
-Atualize **todos os PCs para a 15.00**. O protocolo mudou e as salas da 14.60 são incompatíveis. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
+Atualize **todos os PCs para a 15.10** para trocar estradas. As salas da 14.60 são incompatíveis. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
 
 | Quem | O que fazer |
 | --- | --- |

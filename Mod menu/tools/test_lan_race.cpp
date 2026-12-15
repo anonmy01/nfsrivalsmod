@@ -333,7 +333,38 @@ static void TestCareer() {
     puts("OK: partial times and missed sector");
     puts("OK: four trials, medals, daily rollover, collision and bridge");
 }
+static void TestAtlas() {
+    using nfsmod::roads::Atlas;
+    Atlas local,remote;
+    local.Trace({-16,0,0},{16,0,0});
+    local.Trace({16,0,0},{-16,0,0});
+    local.Trace({16,0,0},{300,0,0});
+    local.Trace({NAN,0,0},{16,0,0});
+    assert(local.edges.size()==4 && local.Route({-16,0,0},{16,0,0}).size()==5);
+    local.Trace({0,9,-16},{0,9,16});
+    assert(local.Route({-16,0,0},{0,9,16}).empty());
+    assert(!local.Add({{0,0,0},{8,0,0}}));
+    local.places.push_back({{16,0,0},2,"Oficina"});
+    assert(local.Nearby({}) && local.Nearby({})->type==2 && !local.Nearby({16,9,0}) && !local.Nearby({100,0,0}));
+    for (int step=0;step<120;++step) remote.Trace({0,0,step*8.f},{0,0,step*8.f+8});
+    Room host,guest;
+    constexpr unsigned short port=39842;
+    assert(!host.Open(true,81,port) && !guest.Open(false,82,0));
+    guest.Join(0x0100007f,81);
+    for (Tick now=1000;now<2600;now+=50) {
+        guest.Pump(now,port,now<1450?nullptr:&remote);
+        host.Pump(now,port,&local);
+        if (now==1400) assert(local.edges.size()==8 && remote.edges.size()==120);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    assert(local.edges.size()==128 && remote.edges.size()==128 && remote.places.empty());
+    assert(local.Route({-16,0,0},{0,0,960}).size()==123);
+    assert(remote.Route({-16,0,0},{0,0,960}).size()==123);
+    host.Close(); guest.Close();
+    puts("OK: 3D roads, overpass, duplicate, jump, invalid data, routes, private favorites and bidirectional LAN pages");
+}
 int main() {
+    TestAtlas();
     TestGrid(); TestRoomRecovery(); TestCareer();
     TestDriving();
     TestArcade();

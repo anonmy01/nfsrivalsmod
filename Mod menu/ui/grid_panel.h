@@ -42,6 +42,7 @@ inline void RoomMenu(ghost::Options& options) {
     static std::string addresses=lan::LocalAddresses();
     static char manual[16]{};
     ImGui::TextColored(hud::prefs.accent,"LAN    /    2 A 6 PILOTOS");
+    ImGui::Checkbox("Compartilhar estradas na sala (sem favoritos)",&shareRoads);
     if (!room.Active() || room.host) {
         ImGui::TextWrapped("Seu IPv4   %s",addresses.empty()?"indisponível":addresses.c_str());
         ImGui::SameLine();
@@ -185,45 +186,6 @@ inline const lan::Point* NextGate() {
     if (!room.Active() || index<0 || grid.phase==lan::Results || grid.mode==lan::Hunt || grid.pilots[index].passed>=grid.route.count) return nullptr;
     return &grid.route.gates[grid.pilots[index].passed];
 }
-inline void Map(const esp::Snapshot& world) {
-    if (!run.live) return;
-    auto* view=ImGui::GetMainViewport();
-    auto* draw=ImGui::GetForegroundDrawList();
-    const auto size=view->Size;
-    const auto origin=view->Pos;
-    const ImVec2 middle{origin.x+size.x*.5f,origin.y+size.y*.5f};
-    const float scale=std::min(size.x,size.y)*.42f/std::max(500.f,hud::prefs.range*3);
-    auto project=[&](const lan::Point& point){return ImVec2(middle.x+(point[0]-run.previous[0])*scale,middle.y-(point[2]-run.previous[2])*scale);};
-    draw->AddRectFilled(origin,{origin.x+size.x,origin.y+size.y},IM_COL32(6,14,26,244));
-    for (int index=-20;index<=20;++index) {
-        const float step=index*scale*250;
-        draw->AddLine({middle.x+step,origin.y},{middle.x+step,origin.y+size.y},IM_COL32(80,140,176,40));
-        draw->AddLine({origin.x,middle.y+step},{origin.x+size.x,middle.y+step},IM_COL32(80,140,176,40));
-    }
-    for (size_t index=1;index<roads.size();++index) if (lan::Distance(roads[index-1],roads[index])<45)
-        draw->AddLine(project(roads[index-1]),project(roads[index]),IM_COL32(130,162,195,200),5);
-    const size_t stride=1+replay.saved.size()/1200;
-    for (size_t index=0;index+1<replay.saved.size();index+=stride)
-        draw->AddLine(project(replay.saved[index].position),project(replay.saved[std::min(index+stride,replay.saved.size()-1)].position),IM_COL32(189,135,255,185),2);
-    auto dot=[&](const lan::Point& pos,ImU32 color,const char* label){
-        auto point=project(pos);
-        draw->AddCircleFilled(point,5,color);
-        draw->AddText({point.x+7,point.y-8},color,label);
-    };
-    for (const auto& car:world.entities) if (!car.selected && (car.role==esp::VehicleRole::Racer || car.role==esp::VehicleRole::Police))
-        dot(car.position,hud::Tint(car.role==esp::VehicleRole::Police?hud::prefs.police:hud::prefs.racer),"");
-    const auto now=GetTickCount64();
-    for (unsigned index=0;index<lan::Seats;++index) if (room.Age(index,now)<250) {
-        const auto& car=room.grid.pilots[index].car;
-        dot(car.pos,hud::Tint(car.police?hud::prefs.police:hud::prefs.accent),car.name);
-    }
-    if (marked) dot(destination,IM_COL32(255,151,65,255),"DESTINO");
-    if (auto gate=NextGate()) dot(*gate,IM_COL32_WHITE,"PRÓXIMO");
-    if (season.trial==arcade::Explore) for (unsigned index=0;index<season.tour.count;++index)
-        if (!(season.visited&(1u<<index))) dot(season.tour.gates[index],IM_COL32_WHITE,"?");
-    dot(run.previous,IM_COL32_WHITE,"VOCÊ");
-    draw->AddText({origin.x+25,origin.y+20},IM_COL32_WHITE,"MAPA    /    Grade de 250 m     Cinza  caminho percorrido     Roxo  volta carregada     M  fechar");
-}
 inline void DriverCard(const lan::Grid& grid,int mine,int peer,float distance) {
     const auto& entry=grid.pilots[mine];
     const auto& other=grid.pilots[peer];
@@ -275,7 +237,7 @@ inline void DriveRoom(const esp::Snapshot* world,const ghost::Options& options,l
     } else {
         last=0; vehicle=0;
     }
-    room.Pump(now);
+    room.Pump(now,lan::RoomPort,shareRoads && loaded && !mapDamaged?&atlas:nullptr);
     if (room.host) league.Restore(room.grid);
     const auto& grid=room.grid;
     const int mine=grid.Find(self.id);

@@ -15,5 +15,6 @@ void DrawEspControls();
 void DrawLanControls();
 void DrawArcade();
 bool LanActive();
+bool MapVisible();
 #endif
 }

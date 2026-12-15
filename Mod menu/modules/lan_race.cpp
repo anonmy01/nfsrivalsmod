@@ -14,6 +14,11 @@ struct JoinPacket {
     Driver car{};
 };
 static_assert(sizeof(JoinPacket)<1200);
+struct RoadPacket {
+    unsigned magic=0x31564d52,room=0,pilot=0,requested=0,start=0,count=0;
+    std::array<roads::Edge,80> edges{};
+};
+static_assert(sizeof(RoadPacket)<1200 && sizeof(RoadPacket)!=sizeof(Grid) && sizeof(RoadPacket)!=sizeof(JoinPacket));
 int Room::Open(bool hosting,unsigned id,unsigned short port) {
     Close();
     WSADATA data{};
@@ -40,6 +45,7 @@ void Room::Close() {
     *this=Room{};
 }
 void Room::Join(unsigned ip,unsigned room) {
+    sync={}; sharedAt=0;
     address=ip; grid={}; grid.room=room; self.ready=0; seen=sent=0; quality={};
 }
 bool Room::Direct(const char* ip) {
@@ -48,7 +54,7 @@ bool Room::Direct(const char* ip) {
     Join(parsed.s_addr,0);
     return true;
 }
-void Room::Pump(Tick now,unsigned short port) {
+void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
     if (!Active()) return;
     auto sendPacket=[&](unsigned ip,unsigned short destination,const auto& packet) {
         sockaddr_in target{};
@@ -72,7 +78,21 @@ void Room::Pump(Tick now,unsigned short port) {
         if (!InetNtopA(AF_INET,&source.sin_addr,text,sizeof(text)) || !PrivateAddress(text)) continue;
         const unsigned ip=source.sin_addr.s_addr;
         const auto origin=ntohs(source.sin_port);
-        if (host && size==sizeof(JoinPacket)) {
+        if (atlas && size==sizeof(RoadPacket) && grid.room) {
+            RoadPacket packet;
+            memcpy(&packet,bytes,sizeof(packet));
+            if (packet.magic!=RoadPacket{}.magic || packet.room!=grid.room || !packet.pilot ||
+                packet.count>packet.edges.size() || packet.start>roads::Atlas::MaxEdges-packet.count || packet.requested>atlas->edges.size()) continue;
+            const int slot=grid.Find(packet.pilot);
+            if (host) {
+                if (slot<=0 || channels[slot].ip!=ip || channels[slot].port!=origin || now-channels[slot].at>=HostTimeout) continue;
+            } else if (slot!=0 || ip!=address || origin!=port || !seen || now-seen>=HostTimeout) continue;
+            auto& state=sync[slot];
+            state.outgoing=packet.requested;
+            if (packet.start!=state.incoming || !std::all_of(packet.edges.begin(),packet.edges.begin()+packet.count,[](const auto& edge){return edge.Valid();})) continue;
+            for (unsigned index=0;index<packet.count;++index) atlas->Add(packet.edges[index]);
+            state.incoming+=packet.count;
+        } else if (host && size==sizeof(JoinPacket)) {
             JoinPacket packet;
             memcpy(&packet,bytes,sizeof(packet));
             if (packet.magic!=JoinPacket{}.magic || !packet.car.id || !packet.car.Valid()) continue;
@@ -126,7 +146,7 @@ void Room::Pump(Tick now,unsigned short port) {
             if (disconnected && grid.phase==Running && row.finish<0) missing=true;
             if (!disconnected || pauseUsed>=PauseLimit) row.contact=0;
             if (grid.phase==Lobby && now-channel.at>=5000) {
-                row={}; channel={}; quality[slot]={};
+                row={}; channel={}; quality[slot]={}; sync[slot]={};
                 if (grid.mode==Match) { grid.Reset(); self.ready=0; }
             }
         }
@@ -160,6 +180,24 @@ void Room::Pump(Tick now,unsigned short port) {
             seen=0; self.ready=0; quality={};
             if (grid.phase==Lobby) grid.pilots={};
         }
+    }
+    if (atlas && grid.room && now-sharedAt>=100) {
+        sharedAt=now;
+        auto share=[&](unsigned slot,unsigned ip,unsigned short destination) {
+            const auto& state=sync[slot];
+            RoadPacket packet;
+            packet.room=grid.room; packet.pilot=self.id; packet.requested=state.incoming;
+            packet.start=std::min<unsigned>(state.outgoing,unsigned(atlas->edges.size()));
+            packet.count=unsigned(std::min<size_t>(packet.edges.size(),atlas->edges.size()-packet.start));
+            std::copy_n(atlas->edges.begin()+packet.start,packet.count,packet.edges.begin());
+            sendPacket(ip,destination,packet);
+        };
+        if (host) {
+            for (unsigned slot=1;slot<Seats;++slot) {
+                const auto& channel=channels[slot];
+                if (channel.at && now-channel.at<HostTimeout) share(slot,channel.ip,channel.port);
+            }
+        } else if (seen && now-seen<HostTimeout) share(0,address,port);
     }
     if (now-sent<(!host && !grid.room?400:33)) return;
     sent=now;

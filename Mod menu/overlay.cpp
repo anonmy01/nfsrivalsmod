@@ -54,6 +54,8 @@ volatile long g_hookActive   = 0;  // 1 depois de MH_EnableHook ok
 bool          g_disabled     = false; // SEH ou falha grave: overlay desligado
 bool          g_imguiReady   = false;
 std::atomic<bool> g_show{false};
+std::atomic<bool> g_mapInput{false};
+bool CursorActive() { return g_show.load() || g_mapInput.load(); }
 bool          g_prevInsert   = false;
 bool          g_prevF1       = false;
 bool          g_uiHidden     = false;
@@ -320,11 +322,11 @@ void RetAsModuloOffset(void* retAddr, char* out, size_t outLen) {
 
 BOOL WINAPI HookedSetCursorPosB1V3(int X, int Y) {
 #ifdef NFSMOD_QUIET_INPUT
-    if (g_show.load() && g_imguiReady) return TRUE;
+    if (CursorActive() && g_imguiReady) return TRUE;
     return g_origSetCursorPos(X, Y);
 #else
     void* ret = _ReturnAddress();
-    if (g_show.load() && g_imguiReady) {
+    if (CursorActive() && g_imguiReady) {
         const unsigned long long n = g_scpAberto.fetch_add(1) + 1;
         if (n <= 50 || (n % 1000) == 0) {
             char retTxt[96];
@@ -349,7 +351,7 @@ int WINAPI HookedShowCursorB1V3(BOOL bShow) {
 #ifdef NFSMOD_QUIET_INPUT
     // O painel chama ShowCursor diretamente; chamadas externas com FALSE
     // continuam compensadas na mesma thread, como na b1v5a.
-    if (!g_show.load() || !g_imguiReady || bShow != FALSE)
+    if (!CursorActive() || !g_imguiReady || bShow != FALSE)
         return g_origShowCursor(bShow);
 #endif
     void* ret = _ReturnAddress();
@@ -371,7 +373,7 @@ int WINAPI HookedShowCursorB1V3(BOOL bShow) {
         hmodRet != nullptr;
     const bool vemDaDxgi = temModulo && hmodRet == g_selfModule;
 
-    const bool aberto = g_show.load() && g_imguiReady;
+    const bool aberto = CursorActive() && g_imguiReady;
 
     if (aberto) {
 #ifndef NFSMOD_QUIET_INPUT
@@ -509,6 +511,9 @@ HRESULT __stdcall HookedPresentImpl(IDXGISwapChain* swap, UINT syncInterval, UIN
 #endif
 #ifdef NFSMOD_ESP_TEST
         ui::UpdateEspToggle(focused,g_showFps || g_show.load(),!g_uiHidden,allowToggle);
+#ifdef NFSMOD_LAN
+        g_mapInput=focused && !g_uiHidden && ui::MapVisible();
+#endif
 #endif
 #ifdef NFSMOD_TELEMETRY
         // Present only signals UI demand; catalog/file/memory reads run on the
@@ -520,7 +525,7 @@ HRESULT __stdcall HookedPresentImpl(IDXGISwapChain* swap, UINT syncInterval, UIN
 #endif
 
         // Cursor: reconciliacao por frame (cobre Insert, botao Fechar e o X da janela)
-        if (g_show) {
+        if (CursorActive()) {
             if (!s_cursorReleased) {
                 ReleaseCursorForPanel();
             } else {
@@ -594,7 +599,7 @@ HRESULT __stdcall HookedPresentImpl(IDXGISwapChain* swap, UINT syncInterval, UIN
             // O jogo consome Raw Input, entao nenhuma WM_LBUTTON* chega ao WndProc;
             // o clique precisa ser injetado no ImGui via AddMouseButtonEvent.
             POINT ptCliente{};
-            if (g_show && focused && GetCursorPos(&ptCliente) && ScreenToClient(g_gameHwnd,&ptCliente)) {
+            if (CursorActive() && focused && GetCursorPos(&ptCliente) && ScreenToClient(g_gameHwnd,&ptCliente)) {
                 ImGuiIO& io = ImGui::GetIO();
                 io.AddMousePosEvent(static_cast<float>(ptCliente.x),static_cast<float>(ptCliente.y));
                 const bool swap = GetSystemMetrics(SM_SWAPBUTTON) != 0;
@@ -628,7 +633,7 @@ HRESULT __stdcall HookedPresentImpl(IDXGISwapChain* swap, UINT syncInterval, UIN
             const bool menuOpen=g_show.load();
             if (menuOpen) DrawOverlayWindow();
 #ifdef NFSMOD_FPS_HUD
-            if (!menuOpen && g_showFps) DrawFps();
+            if (!menuOpen && !g_mapInput && g_showFps) DrawFps();
 #endif
 #ifdef NFSMOD_ESP_TEST
             ui::DrawEspHud(!menuOpen);
@@ -666,7 +671,7 @@ std::atomic<unsigned long long>& Diag2MsgCounter(bool aberto, int idx) {
 
 LRESULT CALLBACK GameWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     // Quando o overlay esta oculto, NAO captura input (so repassa).
-    const bool painelAberto = g_show.load() && g_imguiReady;
+    const bool painelAberto = CursorActive() && g_imguiReady;
     LRESULT imguiRc = -1;   // -1 = handler nao chamado (painel fechado)
     if (painelAberto) {
         imguiRc = ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam);

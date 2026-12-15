@@ -345,7 +345,7 @@ target_include_directories(dxgi_lan PRIVATE ${COMMON_INCLUDES})
 target_compile_definitions(dxgi_lan PRIVATE
     NFSMOD_QUIET_INPUT NFSMOD_TELEMETRY NFSMOD_FPS_HUD NFSMOD_HARDWARE_HUD
     NFSMOD_ESP_TEST NFSMOD_ESP_LIVE NFSMOD_LAN
-    NFSMOD_VERSAO_STR="b2v15.00-lan" NFSMOD_ALVO_STR="B2V13_LAN"
+    NFSMOD_VERSAO_STR="b2v15.10-lan" NFSMOD_ALVO_STR="B2V13_LAN"
     UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(dxgi_lan PRIVATE ${CXX_FLAGS})
 target_link_libraries(dxgi_lan PRIVATE d3d11 dxguid bcrypt psapi pdh wbemuuid ole32 oleaut32 ws2_32 iphlpapi winhttp)
