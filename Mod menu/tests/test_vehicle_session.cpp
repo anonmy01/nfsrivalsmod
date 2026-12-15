@@ -1,0 +1,104 @@
+#include "../core/vehicle_session.h"
+#include <cassert>
+#include <cmath>
+#include <limits>
+
+using namespace nfsmod::esp;
+
+static void Sample(VehicleSessionTelemetry& session, Snapshot& snapshot,
+                  Entity& entity, std::uint64_t at, float speed, std::uint64_t nowOffset = 0) {
+    snapshot.at = at;
+    entity.observedAt = at;
+    entity.speedKmh = speed;
+    session.Update(snapshot, at + nowOffset);
+}
+
+int main() {
+    VehicleSessionTelemetry session;
+    Snapshot snapshot;
+    snapshot.managerIdentity = 10;
+    snapshot.selectionValidated = true;
+    snapshot.entities.resize(1);
+    auto& player = snapshot.entities.front();
+    player.identity = 20;
+    player.selected = true;
+    player.speedKmhValid = true;
+
+    Sample(session, snapshot, player, 1000, 0);
+    assert(session.speedValid && !session.Armed());
+    for (unsigned at = 1100; at <= 1500; at += 100)
+        Sample(session, snapshot, player, at, 0);
+    assert(session.Armed());
+    Sample(session, snapshot, player, 1600, 5);
+    assert(session.Running());
+    for (unsigned step = 1; step <= 5; ++step)
+        Sample(session, snapshot, player, 1600 + 100 * step, 5.f + 9.f * step);
+    for (unsigned step = 1; step <= 5; ++step)
+        Sample(session, snapshot, player, 2100 + 100 * step, 50.f + 10.f * step);
+    assert(session.bestZeroToHundredValid);
+    assert(std::abs(session.bestZeroToHundredSeconds - 1.1) < 0.002);
+    for (unsigned step = 1; step <= 10; ++step)
+        Sample(session, snapshot, player, 2600 + 100 * step, 100.f + 10.f * step);
+    assert(!session.Running());
+    assert(session.bestZeroToTwoHundredValid && session.bestHundredToTwoHundredValid);
+    assert(std::abs(session.bestZeroToTwoHundredSeconds - 2.1) < 0.002);
+    assert(std::abs(session.bestHundredToTwoHundredSeconds - 1.0) < 0.002);
+    assert(session.maximumSpeedValid && session.maximumSpeedKmh == 200);
+    assert(session.accelerationValid && session.peakAccelerationValid);
+    const double savedDistance = session.distanceKilometers;
+    assert(std::abs(savedDistance - 201.5 / 3600.0) < 1e-8);
+
+    player.speedKmhValid = false;
+    Sample(session, snapshot, player, 3700, 210);
+    assert(!session.speedValid && !session.accelerationValid);
+    player.speedKmhValid = true;
+    Sample(session, snapshot, player, 4000, 220);
+    assert(session.distanceKilometers == savedDistance);
+    assert(!session.Running() && !session.Armed());
+
+    Sample(session, snapshot, player, 4100, 0);
+    for (unsigned at = 4200; at <= 4600; at += 100)
+        Sample(session, snapshot, player, at, 0);
+    assert(session.Armed());
+    Sample(session, snapshot, player, 4700, 5);
+    Sample(session, snapshot, player, 4800, 100);
+    assert(session.bestZeroToHundredSeconds < 1.1);
+    assert(session.Running());
+
+    player.speedKmh = std::numeric_limits<float>::quiet_NaN();
+    Sample(session, snapshot, player, 4900, player.speedKmh);
+    assert(!session.speedValid && !session.Running());
+    player.speedKmhValid = false;
+    player.speedKmh = 12;
+    Sample(session, snapshot, player, 5000, player.speedKmh);
+    assert(!session.speedValid);
+    player.speedKmhValid = true;
+    player.identity = 21;
+    Sample(session, snapshot, player, 5100, 12);
+    assert(session.speedValid && session.maximumSpeedKmh == 12);
+    assert(session.distanceKilometers == 0);
+    assert(!session.bestZeroToHundredValid && !session.peakAccelerationValid);
+
+    Sample(session, snapshot, player, 5200, 10, 250);
+    assert(!session.speedValid);
+    Sample(session, snapshot, player, 5300, 10);
+    assert(session.speedValid);
+    snapshot.managerIdentity = 11;
+    Sample(session, snapshot, player, 5400, 30);
+    assert(session.maximumSpeedKmh == 30 && session.distanceKilometers == 0);
+
+    Sample(session, snapshot, player, 5650, 50);
+    assert(session.distanceKilometers == 0 && !session.accelerationValid);
+    Sample(session, snapshot, player, 5750, 40);
+    assert(session.peakDecelerationValid && session.peakDecelerationMetersPerSecondSquared < 0);
+    const auto beforeLoss = session.distanceKilometers;
+    snapshot.selectionValidated = false;
+    Sample(session, snapshot, player, 5850, 300);
+    assert(!session.speedValid && session.maximumSpeedKmh == 50);
+    snapshot.selectionValidated = true;
+    Sample(session, snapshot, player, 5950, 30);
+    assert(session.distanceKilometers == beforeLoss && !session.accelerationValid);
+
+    session.Reset();
+    assert(!session.speedValid && !session.maximumSpeedValid && !session.Armed());
+}

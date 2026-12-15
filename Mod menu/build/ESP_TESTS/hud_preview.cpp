@@ -1,0 +1,397 @@
+#define NFSMOD_QUIET_INPUT
+#define NFSMOD_TELEMETRY
+#define NFSMOD_FPS_HUD
+#define NFSMOD_HARDWARE_HUD
+#define NFSMOD_ESP_TEST
+#define NFSMOD_ESP_LIVE
+#define NFSMOD_LAN
+#pragma comment(lib,"winhttp.lib")
+#include "../../overlay.cpp"
+#include "../../ui/panels_esp_live.cpp"
+#include "../../ui/panels_telemetry.cpp"
+#include <d3d11.h>
+#include <backends/imgui_impl_dx11.h>
+#include <cassert>
+static void TestRadar() {
+    using namespace nfsmod;
+    using namespace nfsmod::ui;
+    esp::Snapshot world;
+    esp::Entity player;
+    player.observedAt=400;
+    player.forwardValid=true;
+    radar::Compass compass;
+    radar::Contact contact;
+    for (const radar::World& heading:std::array<radar::World,5>{{{1,0,0},{0,0,1},{-1,0,0},{0,0,-1},{.6f,0,.8f}}}) {
+        player.forward=heading;
+        const auto frame=compass.Resolve(world,player,1,false);
+        assert(radar::Project(frame,{},heading,500,true,true,contact));
+        assert(contact.bearing.ahead>.999f && std::abs(contact.bearing.right)<.001f);
+        assert(radar::Project(frame,{},{heading[2],0,-heading[0]},500,true,true,contact));
+        assert(contact.bearing.right>.999f);
+    }
+    player.forwardValid=false;
+    player.observedAt=500;
+    assert(compass.Resolve(world,player,1,false).mode==1);
+    player.observedAt=700;
+    assert(compass.Resolve(world,player,1,false).mode==0);
+    player.forwardValid=true;
+    player.forward={1,0,0};
+    world.cameraHeadingValid=world.cameraValid=true;
+    world.cameraForward={0,0,1};
+    world.viewProjection[0]=-1;
+    const auto camera=compass.Resolve(world,player,2,false);
+    assert(camera.mode==2 && camera.Rotate({1,0}).right==-1);
+    assert(compass.Resolve(world,player,2,true).Rotate({1,0}).right==1);
+    world.cameraValid=false;
+    player.observedAt+=300;
+    assert(compass.Resolve(world,player,2,false).mode==1);
+    assert(radar::Project({},{},{0,3,125},500,true,true,contact) && contact.radius==.5f);
+    assert(radar::Project({},{},{0,3,125},500,false,true,contact) && contact.radius==.25f);
+    assert(!radar::Project({},{},{0,0,501},500,false,false,contact));
+    assert(radar::Project({},{},{0,0,-501},500,true,true,contact) && contact.outside && contact.bearing.ahead==-1);
+    assert(!radar::Project({},{},{0,0,NAN},500,false,true,contact));
+    radar::Motion motion;
+    player.forward={0,0,1};
+    player.speedKmhValid=true;
+    assert(motion.Update(world,player,{{0,1},1,1},500,true,true,400));
+    assert(motion.range==250);
+    player.speedKmh=360;
+    assert(!motion.Update(world,player,{{1,0},1,1},500,true,true,450));
+    assert(motion.range>250 && motion.range<1000 && motion.view.up.right>0 && motion.view.up.ahead>0);
+    assert(motion.Update(world,player,{{1,0},1,1},500,true,true,800) && motion.range==1000);
+    motion.Update(world,player,{{0,1},1,1},500,false,false,810);
+    assert(motion.range==500 && motion.view.up.ahead==1);
+    radar::Trail trail;
+    for (int step=0;step<3;++step) {
+        const float distance=42.f-2*step;
+        trail.Observe(7,{0,0,-distance},distance,800+step*100);
+    }
+    assert(trail.Closing(player,1050) && !trail.Closing(player,1200));
+    player.forward={1,0,0};
+    assert(!trail.Closing(player,1050));
+    player.forward={0,0,1};
+    trail.Observe(7,{0,0,-41},41,1100);
+    assert(!trail.Closing(player,1100));
+    trail.Observe(8,{0,0,-37},37,1200);
+    assert(trail.count==1);
+    trail.Observe(8,{0,0,-100},100,1300);
+    assert(trail.count==1);
+    assert(updates::Version("; RivalsMod 14.61\r\n")>updates::Installed());
+    assert(updates::Version("; RivalsMod 14.60\n")==updates::Installed());
+    assert(updates::Version("; RivalsMod 13.2X\n")<0 && updates::Version("404")<0);
+    puts("PASS adaptive zoom, smooth turning, approach, receding, stale, identity, teleport, versions");
+    auto old=hud::Encode();
+    old[0]=1; old[5]=0;
+    assert(hud::Decode(old) && !hud::prefs.orientation && hud::prefs.edge && hud::prefs.radarPolice);
+    old[5]=1;
+    assert(hud::Decode(old) && hud::prefs.orientation==1);
+    hud::prefs={};
+    puts("PASS radar axes, camera, fallback, mirror, range, invalid input, old preferences");
+}
+using namespace nfsmod;
+using namespace nfsmod::ui;
+int main(int argc,char** argv) {
+    if (argc==2 && std::string(argv[1])=="--check-update") {
+        updates::Start();
+        for (int attempt=0;attempt<200 && updates::result.load()==-2;++attempt) Sleep(100);
+        printf("GitHub version = %d, installed = %d\n",updates::result.load(),updates::Installed());
+        return updates::result.load()==updates::Installed()?0:1;
+    }
+    ID3D11Device* device=nullptr;
+    ID3D11DeviceContext* context=nullptr;
+    if (FAILED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&device,nullptr,&context))) return 1;
+    ImGui::CreateContext();
+    hud::LoadFonts();
+    ImGui::GetIO().IniFilename=nullptr;
+    ImGui_ImplDX11_Init(device,context);
+    TestRadar();
+    esp::Snapshot sample;
+    display=&sample;
+    gameFocused=true;
+    sample.selectionValidated=true;
+    sample.entities.resize(9);
+    sample.entities[0].selected=true;
+    auto& player=sample.entities[0];
+    player.forwardValid=player.speedKmhValid=player.healthCandidateValid=true;
+    player.forward={.8f,0,.6f};
+    player.speedKmh=238; player.healthCandidate=84; player.healthMaximumCandidate=100;
+    const char* names[]={"","Car_GT-R","Car_911_Turbo","Car_Aventador","Car_McLaren_P1","Car_Ferrari_458_Italia","Car_Viper","Car_F12","Car_Traffic"};
+    const float distances[]={0,38,76,127,285,430,650,810,1};
+    const float angles[]={0,-.6f,.5f,1.6f,-2.f,2.7f,-1.25f,.2f,0};
+    for(int index=1;index<=8;++index) {
+        auto& car=sample.entities[index];
+        car.slot=index;
+        car.model=names[index];
+        car.role=index==8?esp::VehicleRole::Traffic:index%3==1?esp::VehicleRole::Police:esp::VehicleRole::Racer;
+        const float angle=angles[index]+std::atan2(.8f,.6f);
+        car.position={distances[index]*std::sin(angle),0,distances[index]*std::cos(angle)};
+        car.forwardValid=true;
+        car.forward={std::sin(angle*.6f),0,std::cos(angle*.6f)};
+        car.speedKmhValid=index!=5;
+        car.speedKmh=193+index*12;
+        car.healthCandidateValid=index!=5;
+        car.healthCandidate=std::max(0.f,110.f-22.f*index);
+        car.healthMaximumCandidate=100.f;
+    }
+    assert(HudRows(sample).empty());
+    for(int pass=0;pass<13;++pass) {
+        if (pass==11) {
+            g_page=Page::Arcade;
+            club::loaded=true;
+            club::run.Sample(player,false,20261214);
+        }
+        if (pass==12) g_page=Page::Lan;
+        const auto drawDuel=[&]() {
+            lan::Grid grid;
+            grid.mode=lan::Match;
+            auto& rival=grid.pilots[1];
+            strcpy_s(rival.car.name,"Eduardo"); strcpy_s(rival.car.model,"One:1");
+            grid.pilots[0].wins=1; rival.wins=1;
+            if (pass==10) {
+                grid.phase=lan::Results; rival.wins=2;
+                grid.pilots[0].finish=52690; rival.finish=51630;
+            }
+            club::DriverCard(grid,0,1,14);
+        };
+        if (pass==8) {
+            g_page=Page::Vehicle;
+            sample.managerIdentity=1;
+            player.identity=2;
+            player.model="GT-R (simulação)";
+            const auto end=GetTickCount64();
+            for (int step=0;step<=120;++step) {
+                sample.at=player.observedAt=end-(120-step)*100;
+                player.speedKmh=step<5?0.f:step<=105?(step-5)*2.2f:220.f-(step-105)*3.f;
+                VehicleSession().Update(sample,sample.at);
+            }
+            assert(VehicleSession().bestZeroToTwoHundredValid);
+            latest=std::make_shared<esp::Snapshot>(sample);
+        }
+        const int width=pass==0?1920:pass==1?1280:pass==2?800:pass==5?800:1280;
+        ImGui::GetIO().DisplaySize=ImVec2(float(width),float(width)*9/16);
+        if (pass==6) {
+            hud::editing=false;
+            hud::prefs.panels[hud::Radar].scale=1.65f;
+            hud::prefs.orientation=0;
+        } else if (pass>=3 && pass!=7) {
+            hud::editing=pass==4;
+            for(int frame=0;frame<3;++frame) {
+                ImGui_ImplDX11_NewFrame();
+                ImGui::NewFrame();
+                if (pass==9 || pass==10) drawDuel();
+                else overlay::DrawOverlayWindow();
+                ImGui::Render();
+            }
+        }
+        ImGui_ImplDX11_NewFrame();
+        ImGui::NewFrame();
+        if (pass==9 || pass==10) {
+            drawDuel();
+        } else if (pass==7) {
+            esp::Matrix view{};
+            const lan::Point parked{4,0,90};
+            ghost::Motion received;
+            received.Place({4,0,89},{0,0,1});
+            received.Place(parked,{0,0,1});
+            const bool unchanged=received.position==parked;
+            esp::ScreenPoint pixel{};
+            esp::Snapshot scene;
+            esp::Entity local;
+            local.position={0,0,68}; local.forward={0,0,1}; local.forwardValid=true;
+            assert(ghost::Resolve(scene,local,{},false,16.f/9,view)==ghost::View::None);
+            scene.cameraFov=.96f;
+            scene.cameraPose={1,0,0,0,0,1,0,0,0,0,1,0,0,2,74,1};
+            assert(ghost::Resolve(scene,local,{},false,16.f/9,view)==ghost::View::Pose);
+            const bool followsHood=esp::WorldToScreen(view,parked,0,0,1920,1080,pixel);
+            if (radar::Compass{}.Resolve(scene,local,2,false).up.ahead>-.99f) {
+                puts("FAIL: rotating camera ignored on radar"); return 45;
+            }
+            printf("LAN received %.2f rendered %.2f, facing road while camera looks back: visible=%d\n",parked[2],received.position[2],followsHood);
+            if (!unchanged || followsHood) return 44;
+            float rightmost=960;
+            for (float travel:{0.f,21.f,68.f}) {
+                scene.cameraPose={-1,0,0,0,0,1,0,0,0,0,-1,0,0,2,travel-6,1};
+                local.position[2]=travel;
+                assert(ghost::Resolve(scene,local,{},false,16.f/9,view)==ghost::View::Pose);
+                assert(esp::WorldToScreen(view,received.position,0,0,1920,1080,pixel));
+                assert(pixel.x<rightmost && received.position==parked);
+                rightmost=pixel.x;
+            }
+            scene.cameraPose[0]=0;
+            assert(ghost::Resolve(scene,local,{},false,16.f/9,view)==ghost::View::None);
+            assert(!ghost::Chase({},{},{},false,16.f/9,view));
+            assert(ghost::Chase({},{0,0,1},{},false,16.f/9,view));
+            ghost::Motion other;
+            const lan::Point direction{.6f,0,.8f};
+            other.Update({0,0,-15},&direction,100);
+            assert(!ghost::Draw(other,view,15,true,true));
+            other.Update({0,0,6},&direction,150);
+            assert(other.position[2]==6);
+            assert(!ghost::Draw(other,view,301,false,true));
+            assert(!ghost::Draw(other,view,0,false,true));
+            assert(ghost::Draw(other,view,6,false,true,"Eduardo"));
+            other.Place({-6,0,6},{.72f,0,-.694f});
+            assert(ghost::Draw(other,view,8.49f,false,true,"Frente"));
+            other.Place({6,0,6},{.8944f,0,-.4472f});
+            assert(ghost::Draw(other,view,8.49f,false,true,"Lateral"));
+            other.Place({0,0,6},direction);
+            assert(ImGui::GetBackgroundDrawList()->VtxBuffer.Size>200);
+            other.Update({0,0,8},&direction,166);
+            assert(other.position[2]>6 && other.position[2]<8);
+            puts("PASS ghost view, rear rejection, clipping, geometry, teleport, smoothing");
+        } else if (pass>=3 && pass!=6) {
+            overlay::DrawOverlayWindow();
+            if (pass==8) ImGui::GetForegroundDrawList()->AddText({16,12},IM_COL32_WHITE,"SIMULAÇÃO");
+        } else {
+        float previous=0;
+        for (int index=0;index<hud::Count;++index) {
+            const auto box=hud::Bounds(hud::Panel(index));
+            if (index<=hud::Position && box.pos.y<previous+3) return 21;
+            previous=box.pos.y+box.size.y;
+            if (box.pos.x<0 || box.pos.x+box.size.x>width || previous>width*9/16) return 22;
+        }
+        sample.at=sample.entities[0].observedAt=GetTickCount64();
+        assert(HudRows(sample).size()==7);
+        auto* draw=ImGui::GetBackgroundDrawList();
+        DrawVehicleList(false);
+        gameFocused=false;
+        DrawVehicleList(true);
+        gameFocused=true;
+        listVisible=false;
+        DrawVehicleList(true);
+        listVisible=true;
+        sample.selectionValidated=false;
+        DrawVehicleList(true);
+        sample.selectionValidated=true;
+        assert(draw->VtxBuffer.empty());
+        DrawVehicleList(true);
+        assert(!draw->VtxBuffer.empty());
+        float minLeft=float(width),maxBottom=0.f;
+        for(const auto& vertex:draw->VtxBuffer) {
+            minLeft=std::min(minLeft,vertex.pos.x);
+            maxBottom=std::max(maxBottom,vertex.pos.y);
+            assert(vertex.pos.x<width && vertex.pos.y>=0);
+        }
+        printf("%d: left %.1f bottom %.1f\n",width,minLeft,maxBottom);
+        if (pass==6) {
+            hud::prefs.orientation=1;
+            player.forward={0,0,1};
+            player.speedKmh=120;
+            const auto stamp=GetTickCount64();
+            const auto cars=sample.entities;
+            for (int step=6;step>=0;--step) {
+                sample.at=player.observedAt=GetTickCount64();
+                for (int index=1;index<=7;++index) {
+                    auto& car=sample.entities[index];
+                    car.observedAt=stamp-step*90;
+                    car.position=cars[index].position;
+                    car.position[0]-=step*9.f;
+                    car.position[2]-=step*6.f;
+                    if (index==4) car.position={-15.f,0,-42.f-step*6.f};
+                }
+                if (step) {
+                    auto* layer=ImGui::GetForegroundDrawList();
+                    const auto start=layer->VtxBuffer.Size;
+                    DrawRadarAndSelected(true,stamp-step*90);
+                    for (int vertex=start;vertex<layer->VtxBuffer.Size;++vertex) layer->VtxBuffer[vertex].col=0;
+                }
+            }
+        }
+        DrawRadarAndSelected(true);
+        overlay::DrawFps();
+        }
+        ImGui::Render();
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width=width; desc.Height=width*9/16; desc.ArraySize=desc.MipLevels=desc.SampleDesc.Count=1;
+        desc.Format=DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.BindFlags=D3D11_BIND_RENDER_TARGET;
+        ID3D11Texture2D *target=nullptr,*staging=nullptr;
+        ID3D11RenderTargetView* view=nullptr;
+        if(FAILED(device->CreateTexture2D(&desc,nullptr,&target)) || FAILED(device->CreateRenderTargetView(target,nullptr,&view))) return 2;
+        context->OMSetRenderTargets(1,&view,nullptr);
+        const float sky[]={.28f,.36f,.46f,1.f};
+        context->ClearRenderTargetView(view,sky);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        desc.Usage=D3D11_USAGE_STAGING; desc.BindFlags=0; desc.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+        if(FAILED(device->CreateTexture2D(&desc,nullptr,&staging))) return 3;
+        context->CopyResource(staging,target);
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        if(FAILED(context->Map(staging,0,D3D11_MAP_READ,0,&mapped))) return 4;
+        FILE* output=nullptr;
+        fopen_s(&output,(std::to_string(width)+(pass==12?"-lan.rgba":pass==11?"-arcade.rgba":pass==10?"-duel-result.rgba":pass==9?"-duel.rgba":pass==8?"-session-menu.rgba":pass==7?"-ghost.rgba":pass==6?"-fixed.rgba":pass==4?"-editor.rgba":pass>=3?"-menu.rgba":"-full.rgba")).c_str(),"wb");
+        for(unsigned row=0;row<desc.Height;++row) fwrite(static_cast<char*>(mapped.pData)+mapped.RowPitch*row,4,width,output);
+        fclose(output);
+        context->Unmap(staging,0);
+        staging->Release(); view->Release(); target->Release();
+    }
+    ImGui::GetIO().DisplaySize={1920,1080};
+    auto move=[](float horizontal,float vertical,bool pressed) {
+        auto& io=ImGui::GetIO();
+        io.AddMousePosEvent(horizontal,vertical);
+        io.AddMouseButtonEvent(0,pressed);
+        ImGui_ImplDX11_NewFrame();
+        ImGui::NewFrame();
+        hud::editing=true;
+        overlay::DrawOverlayWindow();
+        ImGui::Render();
+    };
+    move(60,25,false); move(60,25,true); move(250,140,true); move(250,140,false);
+    auto box=hud::Bounds(hud::Fps);
+    if (std::abs(box.pos.x-202)>2 || std::abs(box.pos.y-127)>2) return 11;
+    const auto right=box.pos.x+box.size.x-4,bottom=box.pos.y+box.size.y-4;
+    move(right,bottom,true); move(right+90,bottom+10,true); move(right+90,bottom+10,false);
+    if (hud::Bounds(hud::Fps).scale<1.2f) return 12;
+    wchar_t directory[MAX_PATH]{};
+    GetCurrentDirectoryW(MAX_PATH,directory);
+    SetEnvironmentVariableW(L"LOCALAPPDATA",directory);
+    hud::Store test;
+    test.Load();
+    hud::prefs.rows=hud::prefs.rows==9?6:9;
+    hud::prefs.opacity=32; hud::prefs.police={.5f,.1f,.6f,1};
+    hud::prefs.orientation=2; hud::prefs.radarOthers=false; hud::prefs.mirror=true;
+    hud::prefs.shortcuts={2,4,9,12};
+    hud::prefs.notices=false;
+    const auto expected=hud::Encode();
+    test.Update(true);
+    hud::prefs={};
+    test.Load();
+    if (test.failed || expected!=hud::Encode()) return 13;
+    assert(!test.Profile(0,true) && !test.Profile(4,false));
+    assert(test.Profile(1,true));
+    hud::prefs.rear=false; hud::prefs.zoom=false; hud::prefs.smooth=false; hud::prefs.trails=false;
+    assert(test.Profile(2,true));
+    assert(test.Profile(1,false) && expected==hud::Encode());
+    assert(test.Profile(2,false) && !hud::prefs.rear && !hud::prefs.zoom && !hud::prefs.smooth && !hud::prefs.trails);
+    puts("PASS independent interface profiles and radar settings");
+    puts("PASS drag, resize, settings round trip");
+    hud::store.path=test.path+L".sandbox";
+    club::run.book.sessions[0].points=725;
+    club::run.dirty=true;
+    club::Flush(10,true);
+    const arcade::Pose poses[]={{0,{},{1,0,0}},{1000,{12,0,0},{1,0,0}}};
+    assert(hud::Store::WriteBytes(hud::store.path+L".volta",poses,sizeof(poses)));
+    arcade::Career oldCareer;
+    oldCareer.version=1; oldCareer.xp=2345;
+    assert(hud::Store::WriteBytes(hud::store.path+L".carreira",&oldCareer,sizeof(oldCareer)-sizeof(oldCareer.records)));
+    club::loaded=false;
+    club::run.book={};
+    club::Load();
+    assert(club::season.data.version==2 && club::season.data.xp==2345);
+    puts("PASS career v1 migration preserving XP");
+    assert(!club::failed && club::run.book.sessions[0].points==725 && club::replay.saved.size()==2);
+    puts("PASS arcade journal and saved ghost reload");
+    assert(club::WriteLap(3) && club::WriteLap(-1));
+    club::replay.saved.clear();
+    assert(club::ReadLap(3) && club::ReadLap(-1) && club::replay.saved.size()==2);
+    club::season.data.xp=1910; club::season.dirty=true;
+    club::Flush(100,true);
+    const auto file=hud::store.path+L".carreira";
+    const unsigned invalid=0;
+    assert(hud::Store::WriteBytes(file,&invalid,sizeof(invalid)));
+    arcade::Career recovered;
+    assert(hud::Store::Restore(file,recovered) && recovered.xp==1910 && hud::Store::recovered);
+    puts("PASS library, exchange file and recovery of damaged career");
+    ImGui_ImplDX11_Shutdown();
+    ImGui::DestroyContext();
+    context->Release(); device->Release();
+}

@@ -1,0 +1,44 @@
+.vs/
+.vscode/
+__pycache__/
+*.pyc
+*.user
+*.suo
+*.obj
+*.pdb
+*.exe
+*.lib
+*.exp
+*.log
+*.tmp
+*.bak
+*.sqlite*
+*.db
+*.env
+*.dll
+!/dxgi.dll
+*.zip
+!/RivalsMod.zip
+*.rgba
+*.jsonl
+**/logs/
+**/backups/
+**/.tmp/
+**/venv/
+**/.venv/
+**/lan/
+**/publicacao-github/
+/Mod menu/build/*
+!/Mod menu/build/gen/
+!/Mod menu/build/ESP_TESTS/
+/Mod menu/build/ESP_TESTS/*
+!/Mod menu/build/ESP_TESTS/*.cpp
+!/Mod menu/build/ESP_TESTS/*.bat
+!/Mod menu/build/ESP_TESTS/fantasma-14-60.png
+/Mod menu/offsets/*
+!/Mod menu/offsets/telemetry_catalog.ini
+/Mod menu/docs/*.json
+/.env.*
+*.pem
+*.key
+*.pfx

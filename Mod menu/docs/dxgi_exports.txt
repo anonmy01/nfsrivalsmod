@@ -1,0 +1,52 @@
+Microsoft (R) COFF/PE Dumper Version 14.52.37029.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file C:\Windows\System32\dxgi.dll
+
+File Type: DLL
+
+  Section contains the following exports for dxgi.dll
+
+    00000000 characteristics
+    514FA25C time date stamp
+        0.00 version
+           1 ordinal base
+          20 number of functions
+          20 number of names
+
+    ordinal hint RVA      name
+
+          1    0 0001B7C0 ApplyCompatResolutionQuirking
+          2    1 00024840 CompatString
+          3    2 000246A0 CompatValue
+         10    3 0004BF90 CreateDXGIFactory
+         11    4 0004C0C0 CreateDXGIFactory1
+         12    5 00050640 CreateDXGIFactory2
+         13    6 0005F700 DXGID3D10CreateDevice
+         14    7 0005F700 DXGID3D10CreateLayeredDevice
+         15    8 000600E0 DXGID3D10GetLayeredDeviceSize
+         16    9 0005F700 DXGID3D10RegisterLayers
+         17    A 000341E0 DXGIDeclareAdapterRemovalSupport
+         18    B 0005CC40 DXGIDisableVBlankVirtualization
+          4    C 00081C90 DXGIDumpJournal
+         19    D 0008C0A0 DXGIGetDebugInterface1
+         20    E 0001CF40 DXGIReportAdapterConfiguration
+          5    F 000600E0 PIXBeginCapture
+          6   10 000600E0 PIXEndCapture
+          7   11 000600E0 PIXGetCaptureState
+          8   12 00069160 SetAppCompatStringPointer
+          9   13 000897B0 UpdateHMDEmulationStatus
+
+  Summary
+
+        5000 .data
+        3000 .detourc
+        1000 .detourd
+        1000 .didat
+        A000 .pdata
+       3D000 .rdata
+        2000 .reloc
+       1B000 .rsrc
+       CA000 .text
+        1000 fothk
