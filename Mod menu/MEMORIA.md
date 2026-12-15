@@ -119,6 +119,8 @@ Atualização em 15 de dezembro de 2026. Projeto local no Windows, em `C:\Progra
 
 ## Publicação no GitHub
 
+Em 15/12/2026, a pasta `skills/` da raiz do jogo foi copiada para a raiz do projeto de desenvolvimento, incluindo `.system`. Foram conferidos 348 arquivos, com 61 arquivos `SKILL.md`. A cópia serve para transferência entre computadores. Nenhum script das skills foi executado. A instalação 14.60, os backups e o ZIP para jogar permanecem inalterados. Continua pendente a validação do fantasma em dois PCs.
+
 Em 14/12/2026, a `main` remota foi conferida em `1f221110ba68510790b733203f52569ee7d59735`. Somente `dxgi.dll` mudou para a 13.26. Catálogo e README preservados. Cópia de publicação limpa após o envio.
 
 Em 14/12/2026, o commit `a1332ef` atualizou apenas o README na `main` com o guia de instalação, controles, LAN e os botões da DLL e do ZIP. Ambos usam `refs/heads/main`. Os links foram confirmados na página publicada. Os downloads da DLL e do ZIP foram testados e os arquivos do mod conferidos por SHA-256. Manter `dxgi.dll` na raiz da branch para preservar o download direto. Nenhuma alteração no jogo ou teste em pista nesta etapa.

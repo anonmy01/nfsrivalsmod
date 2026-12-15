@@ -56,6 +56,8 @@ Já dá para dirigir juntos assim que a sala conectar. Para disputar uma prova, 
 
 ## Desenvolver em outro PC
 
+A pasta [skills](skills/) acompanha o clone e o ZIP do projeto. Ela reúne instruções, scripts e referências opcionais para desenvolvimento. O pacote `RivalsMod.zip` continua contendo apenas a DLL e o catálogo.
+
 Instale Git e Visual Studio ou Build Tools com **Desenvolvimento para desktop com C++**, compilador MSVC x64, SDK do Windows e ferramentas CMake. ImGui e MinHook já estão em `Mod menu/deps`, com as licenças. A compilação e os testes locais funcionam sem instalar o jogo ou o TurboRivals.
 
 No PowerShell, escolha uma pasta gravável de caminho curto, separada da instalação do jogo. Use uma conta com acesso ao repositório.

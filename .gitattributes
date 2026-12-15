@@ -7,3 +7,4 @@
 *.png binary
 *.reg binary
 telemetry_catalog.ini -text
+skills/** -text
