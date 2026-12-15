@@ -1,6 +1,6 @@
-# RivalsMod • 14.60
+# RivalsMod • 15.00
 
-Menu em português para **Need for Speed Rivals no Windows x64**. Ajuste o HUD, acompanhe os veículos pelo radar, registre voltas e encontre outros pilotos na rede local. A versão 14.60 reúne descoberta automática e conexão por IP na mesma **Sala LAN**.
+Menu em português para **Need for Speed Rivals no Windows x64**. Ajuste o HUD, acompanhe os veículos pelo radar, registre voltas e encontre outros pilotos na rede local. O **LAN 4.0** traz um novo fantasma, reconexão durante a prova e um campeonato que continua entre partidas.
 
 [![Baixar mod para jogar](https://img.shields.io/badge/Baixar_mod-DLL_e_cat%C3%A1logo-087F68?style=for-the-badge)](https://github.com/anonmy01/nfsrivalsmod/raw/refs/heads/main/RivalsMod.zip)
 [![Baixar DLL atual](https://img.shields.io/badge/S%C3%B3_DLL-main-175EA8?style=for-the-badge)](https://github.com/anonmy01/nfsrivalsmod/raw/refs/heads/main/dxgi.dll)
@@ -38,7 +38,7 @@ Em **Interface**, ajuste posição, tamanho, cores e transparência. Em **Veícu
 
 ## Sala LAN
 
-Use a **mesma versão em todos os PCs**. A 14.60 mudou o protocolo da sala. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
+Atualize **todos os PCs para a 15.00**. O protocolo mudou e as salas da 14.60 são incompatíveis. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
 
 | Quem | O que fazer |
 | --- | --- |
@@ -48,9 +48,13 @@ Use a **mesma versão em todos os PCs**. A 14.60 mudou o protocolo da sala. Em u
 
 Já dá para dirigir juntos assim que a sala conectar. Para disputar uma prova, configure a corrida, confirme **Estou pronto** e aguarde a largada do anfitrião. Há suporte a até seis pilotos, com **Duelo** reservado a dois. Se a busca falhar, confira o firewall na rede privada e as portas UDP **39715** (sala) e **39716** (descoberta). A sala troca posição e dados da partida sem senha ou criptografia. Use apenas em rede de confiança.
 
-![Prévia simulada do fantasma em três ângulos](Mod%20menu/build/ESP_TESTS/fantasma-14-60.png)
+**Queda de rede** — Parem os carros e mantenham a sala aberta. O cronômetro pausa por até 15 segundos acumulados por prova. O convidado tenta voltar automaticamente com seus pontos e checkpoints na mesma conexão. A física do jogo continua ativa durante a pausa.
 
-*Prévia simulada.* O fantasma é um modelo visual genérico desenhado sobre a imagem do jogo. A posição vem da última amostra XYZ válida do outro PC. Cada jogo mantém seu próprio trânsito e sua física, sem colisões entre pilotos remotos.
+**Campeonato e rivalidades** — Usem os mesmos apelidos e o mesmo PC como anfitrião para continuar a temporada. Em **Sala LAN → Campeonato e rivalidades**, cada PC mostra suas provas organizadas e confrontos diretos. **Nova temporada** mantém o histórico das rivalidades.
+
+![Prévia simulada do fantasma com faróis, frenagem, drift e salto](Mod%20menu/build/ESP_TESTS/fantasma-15-00.png)
+
+*Prévia simulada.* O modelo usa o último XYZ válido do outro PC e acompanha a inclinação do carro. A rotação das rodas, a frenagem, o drift e os saltos usam estimativas de telemetria. Cada jogo mantém seu próprio trânsito e sua física, sem colisões entre pilotos remotos. O alinhamento com a câmera em dois PCs ainda precisa de [validação em pista](Mod%20menu/GUIA_14.md#conferir-o-fantasma).
 
 **Aparece no radar, mas sumiu da pista?** Confira **Câmera** na sala. Sem uma câmera válida, a exibição fica no radar e no mapa. A estimativa manual em **Câmera e posição** é identificada por `~`. A projeção ainda precisa de validação em dois PCs na pista.
 
@@ -106,4 +110,4 @@ Copy-Item -LiteralPath '.\Mod menu\build\B2V13_LAN\dxgi.dll' -Destination '.\dxg
 
 4. Revise `git status`, selecione os arquivos da entrega e confira `git diff --cached --stat`. Faça o commit e envie com `git push origin main`. Confirme o envio antes de trocar de PC.
 
-O verificador de atualização da 14.60 consulta o catálogo sem login e pode ficar indisponível em repositórios privados. Confira a versão no GitHub autenticado. As atualizações do projeto são enviadas ao concluir cada entrega, sem monitoramento automático das pastas.
+O verificador de atualização consulta o catálogo sem login e pode ficar indisponível em repositórios privados. Confira a versão no GitHub autenticado. As atualizações do projeto são enviadas ao concluir cada entrega, sem monitoramento automático das pastas.

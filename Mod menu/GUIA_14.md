@@ -1,4 +1,4 @@
-# RivalsMod 14.60 — guia de pista
+# RivalsMod 15.00 — guia de pista
 
 ## Teste da física e telemetria
 
@@ -21,16 +21,25 @@ Abra o menu com `Insert`. `F1` oculta a interface e mantém a partida LAN e a te
 
 ## Jogar com seu pai
 
-1. Com o jogo fechado nos dois PCs, faça backup da DLL e do catálogo anteriores. Extraia `RivalsMod.zip` do repositório ao lado de `NFS14.exe`, mantendo a estrutura das pastas. A LAN da 14.60 exige atualizar ambos. Na mesma rede privada de confiança, entrem no mundo livre e escolham apelidos distintos em **Insert → Sala LAN**. A sala usa nome, posição, orientação, carro, velocidade, equipe, XP e dados da prova. Não há senha de sala.
+1. Com o jogo fechado nos dois PCs, faça backup da DLL e do catálogo anteriores. Extraia `RivalsMod.zip` do repositório ao lado de `NFS14.exe`, mantendo a estrutura das pastas. A LAN da 15.00 exige atualizar ambos. Na mesma rede privada de confiança, entrem no mundo livre e escolham apelidos distintos em **Insert → Sala LAN**. A sala usa nome, posição, orientação, efeitos, carro, velocidade, equipe, XP e dados da prova. Não há senha de sala.
 2. Em um PC, clique em **Criar sala**. No outro, clique em **Procurar partida → Entrar na partida** ou digite o IPv4 do anfitrião e clique em **Entrar por IP**. Ambos levam à mesma sala. Para andar livremente basta entrar. Se falhar, confira a rede privada, UDP 39715 para a sala e UDP 39716 para descoberta.
-3. Para o primeiro teste, escolham **Caçada**. Um marca **Polícia** e o outro fica como corredor. Os dois clicam em **Estou pronto**. O anfitrião inicia a contagem de cinco segundos. A largada é cancelada se alguém perder o sinal ou se mover mais de 10 m. A polícia vence se capturar todos em até 90 s, ficando a menos de 18 m de cada um por dois segundos seguidos.
+3. Para o primeiro teste, escolham **Caçada**. Um marca **Polícia** e o outro fica como corredor. Os dois clicam em **Estou pronto**. O anfitrião inicia a contagem de cinco segundos. Fiquem parados e mantenham o jogo em foco. Avançar mais de 10 m antes da largada pode cancelar a prova. A polícia vence se capturar todos em até 90 s, ficando a menos de 18 m de cada um por dois segundos seguidos.
 4. Na **Corrida**, o anfitrião marca de um a nove pontos na pista. O último é a chegada. Os convidados recebem o percurso e podem copiá-lo para Exploração. Alinhem os carros juntos, a pelo menos 80 m do primeiro ponto. Confirmem que estão prontos após editar o percurso. No **Rei da estrada**, vence quem liderar por mais tempo até o primeiro cruzar a chegada ou até completar 60 segundos.
-5. Usem **Próxima rodada** para manter o campeonato. Sair da sala encerra o placar daquele piloto. Os carros remotos são projeções sem colisão física e cada PC mantém seu próprio tráfego.
+5. Usem **Próxima rodada** para continuar. O anfitrião guarda os pontos por apelido entre salas. Os carros remotos são projeções sem colisão física e cada PC mantém seu próprio tráfego.
 6. Para o **Duelo**, fiquem em dois e marquem o percurso como na Corrida. A próxima rodada inverte os pontos até um dos pilotos somar duas vitórias. Empate não soma vitória. O histórico guarda os tempos das corridas e duelos concluídos pelos dois.
+
+### Retomar uma prova e conferir o campeonato
+
+- Depois do primeiro ponto de uma corrida com pelo menos dois pontos, parem os carros. Se o convidado perder a rede por alguns segundos, deixem a sala e o jogo abertos. Ao recuperar a mesma conexão, confiram o número do próximo ponto, a equipe e o tempo. A reconexão é automática.
+- A pausa do cronômetro soma até 15 segundos por prova, inclusive na contagem. Os carros continuam se movendo no jogo. Depois desse limite o relógio volta a correr. Fechar o jogo ou a sala, trocar de anfitrião ou mudar o endereço ou a porta do convidado pode impedir a retomada.
+- Terminem a prova e esperem os dois PCs exibirem o resultado. Recriem a sala no mesmo PC com os mesmos apelidos. Em **Sala LAN → Campeonato e rivalidades**, confiram os pontos do anfitrião e o confronto direto em cada PC. Empates entre dois pilotos não contam como vitória de um sobre o outro.
+- Cada PC guarda até 32 apelidos em `%LOCALAPPDATA%\RivalsMod\interface.dat.liga`. **Nova temporada** zera o placar local da temporada e preserva as rivalidades. Trocar de anfitrião muda o placar em uso.
 
 ### Conferir o fantasma
 
-Deixe um carro parado ao lado de uma placa, com o jogo em foco. No outro PC, confira em **Carros e conexão** se o XYZ do piloto parado permanece igual. Aproxime-se de 90 a 22 m, passe por ele e gire a câmera. O modelo deve sair da imagem quando estiver fora do campo de visão. Radar e mapa continuam usando o mesmo ponto. Uma amostra com idade estimada a partir de 250 ms deixa de aparecer.
+Desative **Estimar pelo carro se faltar câmera (~)**. Deixe um carro parado ao lado de uma placa, com o jogo em foco. No outro PC, confira em **Carros e conexão** se o XYZ do piloto parado permanece igual. Observe o alinhamento com a placa a 90, 69 e 22 m. Passe por ele e olhe para trás. O modelo deve sair da imagem quando estiver fora do campo de visão e voltar junto à placa quando a câmera apontar para ela. Radar e mapa continuam usando o mesmo ponto. Uma amostra com idade estimada a partir de 250 ms deixa de aparecer.
+
+Troquem de posição e testem uma curva, uma frenagem e uma rampa. Observem inclinação, rodas, lanternas, fumaça de drift e suspensão durante o salto. A rotação das rodas e os efeitos são estimados a partir da telemetria. Se o modelo se deslocar em relação à placa, registrem a distância, o XYZ e o campo **Câmera** junto com o print.
 
 Em **Sala LAN**, confira o campo **Câmera**. A matriz do jogo tem prioridade. **Pose + FOV do jogo** reconstrói a perspectiva e precisa de validação em pista. Ajuste a escala em **Câmera e posição → Zoom da projeção**. Se aparecer **Sem câmera / só radar**, aguarde em pista com o jogo em foco. A opção **Estimar pelo carro se faltar câmera (~)** é manual e pode deslocar o desenho em curvas ou ao olhar para trás. O desenho não detecta paredes ou outros obstáculos.
 

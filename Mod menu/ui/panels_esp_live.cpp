@@ -624,7 +624,7 @@ void DrawEspHud(bool visible) {
     const bool displayFresh=latest && latest->managerIdentity && latest->at<=now &&
         now-latest->at<250 && display->at && now>=display->at && now-display->at<250;
 #ifdef NFSMOD_LAN
-    if (LanActive()) hud::Measure(hud::Network,[&]{ club::DriveRoom(SelectedVehicle(displayFresh),latest.get(),ghostOptions,now,visible); });
+    if (LanActive()) hud::Measure(hud::Network,[&]{ club::DriveRoom(gameFocused?latest.get():nullptr,ghostOptions,now,visible); });
     if (visible) hud::Measure(hud::Drawing,[&]{ club::Hud(SelectedVehicle(displayFresh),latest.get(),ghostOptions,now); });
 #endif
     if (!visible) return;

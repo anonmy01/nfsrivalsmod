@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/career.h"
+#include "../core/league.h"
 #include "hud_settings.h"
 #include "lan_ghost.h"
 
@@ -7,6 +8,8 @@ namespace nfsmod::ui::club {
 inline arcade::Run run;
 inline arcade::Season season;
 inline lan::Room room;
+inline lan::League league;
+inline bool leagueDirty=false;
 inline int slot=0;
 inline unsigned lapKey=0;
 inline bool mapOpen=false, guidance=true, marked=false;
@@ -56,17 +59,19 @@ inline void Load() {
         if (!hud::Store::Restore(path,data) && GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES) failed=true;
     };
     restore(L".arcade",run.book);
+    restore(L".liga",league);
     const auto careerPath=hud::store.path+L".carreira";
     if (!hud::Store::Read(careerPath,[](FILE* file){return arcade::Career::Read(file,season.data);}) &&
         GetFileAttributesW(careerPath.c_str())!=INVALID_FILE_ATTRIBUTES) failed=true;
     ReadLap(slot);
 }
 inline void Flush(lan::Tick now,bool force=false) {
-    if (!loaded || (!run.dirty && !season.dirty) || (!force && now<saveAt)) return;
+    if (!loaded || (!run.dirty && !season.dirty && !leagueDirty) || (!force && now<saveAt)) return;
     saveAt=now+15000;
     if (run.dirty) run.dirty=!hud::Store::WriteBytes(hud::store.path+L".arcade",&run.book,sizeof(run.book));
     if (season.dirty) season.dirty=!hud::Store::WriteBytes(hud::store.path+L".carreira",&season.data,sizeof(season.data));
-    failed=run.dirty || season.dirty;
+    if (leagueDirty) leagueDirty=!hud::Store::WriteBytes(hud::store.path+L".liga",&league,sizeof(league));
+    failed=run.dirty || season.dirty || leagueDirty;
 }
 inline void Update(const esp::Snapshot* world,lan::Tick now) {
     Load();

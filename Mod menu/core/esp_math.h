@@ -38,6 +38,15 @@ inline bool VehicleForward(const Matrix& transform,std::array<float,3>& result) 
     return Finite(transform) && std::isfinite(result[0]) &&
         std::isfinite(result[1]) && std::isfinite(result[2]);
 }
+inline float VehicleRoll(const Matrix& transform,const std::array<float,3>& forward) {
+    const float flat=std::hypot(forward[0],forward[2]);
+    if (!(flat>.1f)) return 0;
+    const float side=(transform[0]*forward[2]-transform[2]*forward[0])/flat;
+    const float height=transform[1]/flat;
+    const float dot=transform[0]*forward[0]+transform[1]*forward[1]+transform[2]*forward[2];
+    if (!(std::abs(dot)<.02f && std::abs(std::hypot(side,height)-1.f)<.02f && side>.7f)) return 0;
+    return std::clamp(std::atan2(height,side),-.6f,.6f);
+}
 inline bool ValidCamera(const Matrix& transform,const Matrix& view,
                         const Matrix& projection,const Matrix& vp) {
     if (!ValidTransform(transform) || !Finite(view) || !Finite(projection) || !Finite(vp)) return false;

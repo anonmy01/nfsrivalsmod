@@ -428,6 +428,7 @@ bool ReadEntity(Address module, const ManagerRoot& root, std::uint32_t slot,
     if (!Read(c.storage, offset, transform) || !Position(transform) || !ValidTransform(transform)) return false;
     c.entity.position = {transform[12], transform[13], transform[14]};
     c.entity.forwardValid=VehicleForward(transform,c.entity.forward);
+    if (c.entity.forwardValid) c.entity.roll=VehicleRoll(transform,c.entity.forward);
     c.entity.identity = c.target;
     ReadRole(module,c);
     ReadModel(module,c);

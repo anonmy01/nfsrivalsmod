@@ -18,6 +18,8 @@ struct Options {
 struct Motion {
     Point position{}, forward{0,0,1};
     lan::Tick last=0;
+    float roll=0, wheel=0;
+    bool drifting=false, airborne=false, braking=false;
     void Place(const Point& target,const Point& heading) {
         position=target;
         forward=heading;
@@ -25,7 +27,7 @@ struct Motion {
     void Update(const Point& target,const Point* heading,lan::Tick now) {
         const bool jump=!last || now<last || now-last>250 || lan::Distance(position,target)>20;
         const float weight=jump?1.f:1.f-std::exp(-float(now-last)/36.f);
-        for (int axis=0;axis<3;++axis) position[axis]+=weight*(target[axis]-position[axis]);
+        position=target;
         if (heading) {
             for (int axis=0;axis<3;++axis) forward[axis]+=weight*((*heading)[axis]-forward[axis]);
             const float length=lan::Distance(forward,{});
@@ -54,11 +56,14 @@ inline bool Chase(const Point& origin,const Point& heading,const Options& option
 
 enum class View { None, Native, Pose, Chase };
 inline View Resolve(const esp::Snapshot& world,const esp::Entity& player,const Options& options,bool mirror,float aspect,esp::Matrix& matrix) {
-    if (world.cameraValid && esp::Finite(world.viewProjection)) {
+    const auto& native=world.viewProjection;
+    if (world.cameraValid && esp::Finite(native) && std::hypot(native[3],native[7],native[11])>.01f &&
+        lan::Distance(world.cameraPosition,player.position)<25.f) {
         matrix=world.viewProjection;
         return View::Native;
     }
-    if (esp::PoseProjection(world.cameraPose,world.cameraFov,aspect,matrix)) {
+    if (esp::PoseProjection(world.cameraPose,world.cameraFov,aspect,matrix) &&
+        lan::Distance({world.cameraPose[12],world.cameraPose[13],world.cameraPose[14]},player.position)<25.f) {
         for (int row=0;row<4;++row) {
             matrix[4*row]*=options.zoom;
             matrix[4*row+1]*=options.zoom;
@@ -73,11 +78,20 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
     if (!(meters>=1.5f && meters<=300.f)) return false;
     auto* viewport=ImGui::GetMainViewport();
     auto* draw=ImGui::GetBackgroundDrawList();
-    const auto& heading=car.forward;
+    Point heading=car.forward;
+    const float magnitude=lan::Distance(heading,{});
+    if (!std::isfinite(magnitude) || magnitude<.1f) return false;
+    for (float& component:heading) component/=magnitude;
     const float length=std::hypot(heading[0],heading[2]);
-    if (!(length>.1f)) return false;
-    const Point lateral{heading[2]/length,0,-heading[0]/length};
-    const Point up{-heading[1]*heading[0]/length,length,-heading[1]*heading[2]/length};
+    const float roll=std::isfinite(car.roll)?car.roll:0.f;
+    const float cosine=std::cos(roll),sine=std::sin(roll);
+    const Point right=length>.0001f?Point{heading[2]/length,0,-heading[0]/length}:Point{1,0,0};
+    const Point vertical{heading[1]*right[2],length,-heading[1]*right[0]};
+    Point lateral{},up{};
+    for (int axis=0;axis<3;++axis) {
+        lateral[axis]=right[axis]*cosine+vertical[axis]*sine;
+        up[axis]=vertical[axis]*cosine-right[axis]*sine;
+    }
     auto project=[&](const Point& offset,ImVec2& pixel,float& depth) {
         Point vertex=car.position;
         depth=matrix[15];
@@ -100,18 +114,43 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
     const auto trim=IM_COL32(4,19,36,226);
     const auto highlight=personal?IM_COL32(219,165,255,197):IM_COL32(84,255,235,199);
     if (oriented && meters<125) {
-        if (meters<55) {
-            std::array<ImVec2,24> shadow{};
-            bool visible=true;
-            for (unsigned index=0;index<shadow.size();++index) {
-                const float angle=index*6.2831853f/shadow.size();
+        const float wheelHeight=car.airborne?-.26f:-.17f;
+        const float phase=std::isfinite(car.wheel)?std::remainder(car.wheel,6.2831853f):0.f;
+        if (!car.airborne && meters<55) {
+            auto ground=[&](float across,float along) {
+                return Point{across*cosine-.53f*sine,-across*sine-.53f*cosine,along};
+            };
+            auto pool=[&](float across,float along,float width,float reach,ImU32 color) {
+                std::array<ImVec2,20> points{};
                 float depth=0;
-                if (!project({1.14f*std::cos(angle),-.53f,2.45f*std::sin(angle)},shadow[index],depth)) { visible=false; break; }
-            }
-            if (visible) {
-                if ((shadow[6].x-shadow[0].x)*(shadow[12].y-shadow[0].y)<(shadow[6].y-shadow[0].y)*(shadow[12].x-shadow[0].x))
-                    std::reverse(shadow.begin(),shadow.end());
-                draw->AddConvexPolyFilled(shadow.data(),int(shadow.size()),IM_COL32(2,11,22,100));
+                for (size_t index=0;index<points.size();++index) {
+                    const float angle=6.2831853f*index/points.size();
+                    if (!project(ground(across+width*std::cos(angle),along+reach*std::sin(angle)),points[index],depth)) return;
+                }
+                if ((points[5].x-points[0].x)*(points[10].y-points[0].y)<(points[5].y-points[0].y)*(points[10].x-points[0].x))
+                    std::reverse(points.begin(),points.end());
+                draw->AddConvexPolyFilled(points.data(),int(points.size()),color);
+            };
+            pool(0,0,1.22f,2.52f,IM_COL32(2,11,22,45));
+            pool(0,0,1.04f,2.30f,IM_COL32(2,11,22,86));
+            for (float side:{-1.f,1.f}) {
+                pool(side*.78f,4.22f,1.12f,2.45f,IM_COL32(149,220,255,18));
+                pool(side*.65f,3.40f,.66f,1.54f,IM_COL32(195,246,255,27));
+                pool(side*.61f,-2.34f,.58f,car.braking?1.18f:.62f,IM_COL32(255,29,48,car.braking?64:18));
+                if (!car.drifting) continue;
+                pool(side*.88f,-2.40f,.105f,1.12f,IM_COL32(9,20,31,95));
+                for (int puff=0;puff<6;++puff) {
+                    const float progress=(puff+.5f+.35f*std::sin(phase+puff))/6.f;
+                    ImVec2 center;
+                    float depth=0;
+                    Point smoke=ground(side*(.88f+.52f*progress),-1.65f-2.5f*progress);
+                    smoke[0]+=sine*.68f*progress;
+                    smoke[1]+=cosine*.68f*progress;
+                    if (project(smoke,center,depth)) {
+                        const float radius=std::clamp((.13f+.45f*progress)*viewport->Size.y/depth,1.f,75.f);
+                        draw->AddCircleFilled(center,radius,IM_COL32(203,233,244,52-8*puff),16);
+                    }
+                }
             }
         }
         struct Face { ImVec2 vertices[4]; float depth; ImU32 color; };
@@ -137,7 +176,7 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
             const auto& to=profile[index+1];
             quad({-from.half,from.height,from.longitudinal},{from.half,from.height,from.longitudinal},
                 {to.half,to.height,to.longitudinal},{-to.half,to.height,to.longitudinal},
-                index==1 || index==4?glass:body);
+                index==1 || index==4?glass:index==2 || index==3?highlight:body);
         }
         for (float side:{-1.f,1.f}) {
             const Section belt[]={{-2.18f,.88f,.24f},{-1.42f,.99f,.32f},{.5f,.93f,.17f},{1.32f,.96f,.24f},{2.24f,.82f,.03f}};
@@ -154,10 +193,12 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
             quad({side*.98f,.53f,-2.22f},{side*.98f,.68f,-2.22f},{side*.98f,.64f,-1.90f},{side*.98f,.54f,-1.90f},body);
             quad({side*.33f,.23f,1.39f},{side*.52f,.22f,1.41f},{side*.38f,.095f,2.f},{side*.22f,.10f,1.97f},trim);
             for (float axle:{-1.4f,1.4f}) {
-                quad({side*.75f,-.15f,axle-.32f},{side*1.f,-.15f,axle-.32f},{side*1.f,-.51f,axle-.28f},{side*.75f,-.51f,axle-.28f},trim);
-                quad({side*.75f,-.15f,axle+.32f},{side*1.f,-.15f,axle+.32f},{side*1.f,-.51f,axle+.28f},{side*.75f,-.51f,axle+.28f},trim);
+                for (float end:{-.32f,.32f})
+                    quad({side*.75f,wheelHeight,axle+end},{side*1.f,wheelHeight,axle+end},
+                         {side*1.f,wheelHeight-.34f,axle+end*.75f},{side*.75f,wheelHeight-.34f,axle+end*.75f},trim);
             }
         }
+        if (car.airborne) quad({-.85f,-.36f,-2.16f},{.85f,-.36f,-2.16f},{.85f,-.36f,2.16f},{-.85f,-.36f,2.16f},trim);
         quad({-.98f,.59f,-2.22f},{.98f,.59f,-2.22f},{.98f,.58f,-1.9f},{-.98f,.58f,-1.9f},trim);
         quad({-.98f,.59f,-2.22f},{.98f,.59f,-2.22f},{.98f,.54f,-2.22f},{-.98f,.54f,-2.22f},highlight);
         quad({-.92f,-.29f,-2.19f},{.92f,-.29f,-2.19f},{.84f,-.43f,-2.21f},{-.84f,-.43f,-2.21f},trim);
@@ -174,7 +215,7 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
             draw->AddConvexPolyFilled(vertices,4,face.color);
             if (face.color!=trim) draw->AddPolyline(vertices,4,rim,.85f,ImDrawFlags_Closed);
         }
-        const float sideView=lateral[0]*matrix[3]+lateral[2]*matrix[11];
+        const float sideView=lateral[0]*matrix[3]+lateral[1]*matrix[7]+lateral[2]*matrix[11];
         if (std::abs(sideView)>.08f && meters<60) {
             const float edge=sideView>0?-1.01f:1.01f;
             for (float axle:{-1.4f,1.4f}) {
@@ -182,9 +223,9 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
                     std::array<ImVec2,20> circle;
                     bool complete=true;
                     for (size_t index=0;index<circle.size();++index) {
-                        const float angle=6.2831853f*index/circle.size();
+                        const float angle=6.2831853f*index/circle.size()-phase;
                         float depth=0;
-                        if (!project({edge,-.17f+radius*std::sin(angle),axle+radius*std::cos(angle)},circle[index],depth)) {
+                        if (!project({edge,wheelHeight+radius*std::sin(angle),axle+radius*std::cos(angle)},circle[index],depth)) {
                             complete=false;
                             break;
                         }
@@ -195,35 +236,50 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
                         std::reverse(circle.begin(),circle.end());
                     draw->AddConvexPolyFilled(circle.data(),20,radius>.3f?IM_COL32(4,20,31,230):radius>.1f?glass:rim);
                     if (radius>.2f && radius<.3f) {
-                        const ImVec2 hub{(circle[0].x+circle[10].x)*.5f,(circle[0].y+circle[10].y)*.5f};
-                        for (int spoke=0;spoke<20;spoke+=2) draw->AddLine(hub,circle[spoke],spoke%4?rim:highlight,1.25f);
+                        ImVec2 hub;
+                        float depth=0;
+                        if (!project({edge,wheelHeight,axle},hub,depth)) break;
+                        const float width=std::clamp(24.f/depth,1.f,4.f);
+                        if (car.braking) draw->AddPolyline(circle.data(),20,IM_COL32(255,83,38,176),width*2,ImDrawFlags_Closed);
+                        for (int spoke=0;spoke<20;spoke+=4) {
+                            draw->AddLine(hub,circle[spoke],highlight,width);
+                            draw->AddLine(hub,circle[spoke+1],rim,width*.55f);
+                        }
                     }
                     draw->AddPolyline(circle.data(),20,rim,1.f,ImDrawFlags_Closed);
                 }
             }
         }
         const bool rear=heading[0]*matrix[3]+heading[1]*matrix[7]+heading[2]*matrix[11]>0;
+        const bool stop=rear && car.braking;
+        const ImU32 glow=rear?IM_COL32(255,24,47,stop?114:53):IM_COL32(121,216,255,75);
+        const ImU32 lens=rear?(stop?IM_COL32(255,115,83,255):IM_COL32(248,45,67,240)):IM_COL32(236,253,255,255);
+        auto lamp=[&](Point start,Point finish,float thickness) {
+            ImVec2 first,second;
+            float depth=0;
+            if (!project(start,first,depth) || !project(finish,second,depth)) return;
+            const float width=std::clamp(thickness/depth,1.25f,stop?8.f:5.f);
+            draw->AddLine(first,second,glow,width*3.6f);
+            draw->AddLine(first,second,glow,width*1.9f);
+            draw->AddLine(first,second,lens,width);
+        };
         const float end=rear?-2.19f:2.25f, height=rear?.12f:-.04f;
         if (rear && meters<70) {
-            ImVec2 tailLeft,tailRight;
-            float tailDepth=0;
-            if (project({-.82f,.10f,-2.20f},tailLeft,tailDepth) && project({.82f,.10f,-2.20f},tailRight,tailDepth)) {
-                draw->AddLine(tailLeft,tailRight,IM_COL32(255,25,64,80),std::clamp(82.f/centerDepth,2.f,9.f));
-                draw->AddLine(tailLeft,tailRight,IM_COL32(255,71,91,248),std::clamp(22.f/centerDepth,1.f,3.f));
-            }
+            lamp({-.82f,.10f,-2.20f},{.82f,.10f,-2.20f},stop?35.f:16.f);
             ImVec2 left,right;
             float depth=0;
             if (project({-.98f,.51f,-2.07f},left,depth) && project({.98f,.51f,-2.07f},right,depth)) {
                 draw->AddLine(left,right,glass,std::clamp(94.f/centerDepth,2.f,10.f));
                 draw->AddLine(left,right,rim,std::clamp(26.f/centerDepth,1.f,3.f));
             }
+            if (stop) lamp({-.36f,.56f,-2.23f},{.36f,.56f,-2.23f},42.f);
         }
         for (float side:{-1.f,1.f}) {
-            ImVec2 inner,outer;
-            float depth=0;
-            if (project({side*.34f,height,end},inner,depth) && project({side*.78f,height+.035f,end},outer,depth)) {
-                draw->AddLine(inner,outer,rear?IM_COL32(255,34,60,62):IM_COL32(123,230,255,70),std::clamp(110.f/centerDepth,3.f,15.f));
-                draw->AddLine(inner,outer,rear?IM_COL32(255,77,94,255):IM_COL32(231,255,252,255),std::clamp(45.f/centerDepth,1.5f,6.f));
+            const Point corner{side*.78f,height+.035f,end};
+            lamp({side*.34f,height,end},corner,stop?82.f:43.f);
+            if (meters<60) {
+                lamp(corner,{side*.84f,height-.07f,end},stop?52.f:28.f);
+                if (!rear) lamp({side*.49f,height-.07f,end},{side*.69f,height-.055f,end},54.f);
             }
         }
     }

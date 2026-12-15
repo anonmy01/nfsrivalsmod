@@ -1,15 +1,20 @@
 # RivalsMod — progresso e próximos passos
 
-**15 de dezembro de 2026 · Versão instalada 14.60** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
+**15 de dezembro de 2026 · Versão instalada 15.00** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
 
-**Por onde retomar** — A 14.60 está instalada neste PC e publicada. Atualizar o PC do pai com o jogo fechado e conferir o fantasma estacionado junto a uma placa. Depois testar Caçada e validar a física em dois carros. A 15.00 continua como proposta. A lista registra ideias e prioridades, sem autorizar execução ou publicação por si só.
+**Por onde retomar** — Ao receber “continuar”, avançar uma etapa e publicar a entrega no repositório privado. O teste em dois PCs da 15.00 segue pendente. A lista de ideias fora destas quatro etapas serve como contexto.
+
+1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
+2. **Mapa inteligente · próxima** — Salvar e compartilhar estradas, criar destinos e rotas, identificar esconderijos, oficinas e pontos de encontro, adicionar zoom e navegação ao mapa ampliado.
+3. **Telemetria avançada** — Validar marcha, RPM e nitro, identificar perseguições, fugas, garagem, pausa e carregamento, aprimorar saltos e drift e conferir orientação completa.
+4. **Interface 4.0** — Reformular o menu, personalizar temas, editar o HUD por arraste e criar central de notificações e painel de diagnóstico e desempenho.
 
 | Etapa | Situação | Próxima evidência útil |
 | --- | --- | --- |
 | 14.00 · Clube | Instalada e publicada | Conferir a experiência em pista e a LAN em dois PCs |
 | 14.50 · Física e telemetria | Instalada e publicada | Validar eixos, marcha, RPM e nitro em dois carros |
-| 14.60 · LAN unificada | Instalada neste PC e publicada | Confirmar a projeção em dois PCs com o piloto remoto parado |
-| 15.00 · Sistemas de jogo | Proposta | Testar mapa persistente, campeonato e reconexão entre sessões |
+| 14.60 · LAN unificada | Substituída pela 15.00 | Backup local da DLL e do catálogo conferido |
+| 15.00 · LAN 4.0 | Instalada neste PC | Conferir placa, manobras, reconexão e classificação em dois PCs |
 
 Uma caixa marcada indica que o recurso descrito existe na versão indicada. As caixas abertas com **Validar** ou **Parcial** registram o que falta comprovar ou completar. **Investigar** indica uma hipótese cuja viabilidade continua em aberto. As demais caixas abertas são propostas.
 
@@ -106,7 +111,8 @@ Fugitivo usa proximidade e velocidade como aproximação. Os dados de configura�
 ### Conexão e sincronização
 
 - [x] Unir descoberta e IP na sala de seis, com Duelo para dois, histórico de tempos e diagnóstico de ida e volta e perda no enlace direto com o anfitrião.
-- [ ] Reconectar após queda preservando piloto, equipe, progresso e pontos. Recuperar jogadores desconectados e tratar saídas definitivas.
+- [x] Reconectar na mesma sessão preservando piloto, equipe, progresso e pontos. Até 15 s de pausa acumulada do cronômetro por prova.
+- [ ] **Validar** — Interromper brevemente a rede do convidado e retomar no mesmo checkpoint. Fechar a sala ou o jogo encerra a sessão.
 - [ ] Mostrar várias salas disponíveis e manter histórico de salas encontradas.
 - [ ] Permitir salas privadas com senha e verificar compatibilidade entre versões.
 - [ ] Mostrar ping, perda e última atualização por jogador na sala de seis vagas.
@@ -115,17 +121,16 @@ Fugitivo usa proximidade e velocidade como aproximação. Os dados de configura�
 ### Fantasma remoto
 
 - [x] Compartilhar o último XYZ entre radar, mapa e modelo. Recusar amostras vencidas e desligar a estimativa pelo capô por padrão. Renovar silhueta, sombra, rodas, aerofólio e luzes.
-- [ ] **Validar** — Conferir câmera, perspectiva e posição ao ultrapassar um carro parado e olhar para trás em dois PCs na 14.60.
-- [ ] Variar silhueta por categoria de carro e ajustar inclinação em rampas.
-- [ ] Animar rotação das rodas e esterçamento dianteiro.
-- [ ] Exibir faróis, luzes de freio e efeito de nitro conforme os dados disponíveis.
+- [x] Usar a mesma leitura para câmera e posição local, recusar câmera distante e transmitir inclinação, fase das rodas, drift, salto e frenagem. Desenhar faróis, luzes de freio e fumaça.
+- [ ] **Validar** — Conferir câmera e posição a 90, 69 e 22 m, ultrapassar o carro parado e olhar para trás em dois PCs na 15.00. Conferir efeitos durante manobras.
+- [ ] Variar silhueta por categoria de carro, representar esterçamento dianteiro e efeito de nitro conforme os dados disponíveis.
 - [ ] Ajustar transparência, nome e distância acima do veículo.
 - [ ] Indicar a direção do amigo fora da tela e suavizar curvas e correções de posição.
 - [ ] **Investigar** — Avaliar separadamente a viabilidade de veículos físicos compartilhados. Na 14.00 cada PC mantém seu próprio mundo e tráfego.
 
 ### Competição entre jogadores
 
-- [ ] Salvar campeonatos, temporadas, vitórias, derrotas e histórico de rivalidade mesmo após fechar a sala.
+- [x] Salvar pontos, provas e vitórias da temporada no anfitrião. Manter rivalidades entre temporadas em cada PC e recuperar o placar por apelido ao reabrir a sala.
 - [ ] Permitir revanche, convites, votação da próxima prova e modo espectador.
 - [ ] Criar classificação por veículo, corridas por equipes e provas com várias voltas.
 - [ ] Definir penalidades por atalhos e largada antecipada. Hoje a largada pode ser cancelada.
@@ -233,7 +238,7 @@ Proposta de painel opcional. Os números abaixo são exemplos de apresentação 
 
 - [ ] **Solo** — Conferir `Insert`, mouse, `F1`, `M`, notificações e persistência após reiniciar. Observar se `M` também aciona o mapa original.
 - [ ] **Dois carros** — Conferir RPM, marcha, ré, neutro, nitro, dano e reparo comparando com o painel do jogo.
-- [ ] **Dois PCs com a 14.60** — Seguir o [guia](GUIA_14.md) para testar descoberta, entrada, equipes, pronto, contagem e Caçada. Conferir câmera, fantasma e placar nos dois lados.
+- [ ] **Dois PCs com a 15.00** — Seguir o [guia](GUIA_14.md) para testar descoberta, entrada, equipes, pronto, contagem e Caçada. Conferir câmera, fantasma, reconexão e placar nos dois lados.
 - [ ] **Duas rodadas** — Testar envio de percurso, parciais, classificação e perda de sinal. Anotar o que ocorreu em cada PC.
 
 Ao avançar, marcar apenas o escopo concluído e registrar a versão, a data, a evidência disponível e a próxima pendência. Manter a instalação, os backups e o histórico de testes em [MEMORIA.md](MEMORIA.md).
@@ -244,3 +249,4 @@ Ao avançar, marcar apenas o escopo concluído e registrar a versão, a data, a 
 | 15/12/2026 | 14.50 | Física XYZ, drift, ré, voo estimado, painel e radar em curvas | Testes locais, 125 amostras anteriores e versão remota conferida | Comparar com o painel em dois carros |
 | 15/12/2026 | 14.60 | Sala por IP e descoberta, Duelo integrado, câmera e fantasma | Testes UDP locais, HUD simulado, ZIP, hashes instalados e 20 exportações conferidos | Atualizar o PC do pai e repetir o teste dos prints nos dois PCs |
 | 15/12/2026 | 14.60 | Projeto de desenvolvimento privado e ZIP de instalação | Cópia limpa compilada fora do jogo, testes C++, HUD, entrada, câmera e empacotamento aprovados | Validar o fantasma em dois PCs reais |
+| 15/12/2026 | 15.00 | LAN 4.0, fantasma, efeitos, reconexão e liga | Build x64, UDP local, WARP, câmera, entrada, liga, 20 exportações, ZIP e hashes aprovados | Conferir em dois PCs reais e seguir para a etapa 2 |

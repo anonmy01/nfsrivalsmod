@@ -10,9 +10,10 @@
 
 namespace nfsmod::lan {
 struct JoinPacket {
-    unsigned magic=0x34504c52,room=0,sequence=0,revision=0,lastHost=0;
+    unsigned magic=0x35504c52,room=0,sequence=0,revision=0,lastHost=0;
     Driver car{};
 };
+static_assert(sizeof(JoinPacket)<1200);
 int Room::Open(bool hosting,unsigned id,unsigned short port) {
     Close();
     WSADATA data{};
@@ -88,7 +89,11 @@ void Room::Pump(Tick now,unsigned short port) {
             auto& channel=channels[slot];
             if (channel.at && (channel.ip!=ip || channel.port!=origin || packet.sequence<=channel.sequence)) continue;
             observe(slot,channel.at?packet.sequence-channel.sequence:1,packet.lastHost);
-            channel={ip,packet.sequence,origin,now};
+            const auto delay=unsigned(now)-packet.lastHost;
+            Tick confirmed=channel.at?channel.confirmed:now;
+            if (packet.lastHost && delay<HostTimeout && delay<=now) confirmed=now-delay;
+            if (grid.phase==Running && grid.elapsed<0 && channel.Disconnected(now)) line[slot]=packet.car.pos;
+            channel={ip,packet.sequence,origin,now,confirmed};
             auto& driver=grid.pilots[slot].car;
             if (packet.revision!=grid.revision) packet.car.ready=0;
             if (grid.phase!=Lobby) packet.car.police=driver.police;
@@ -110,23 +115,40 @@ void Room::Pump(Tick now,unsigned short port) {
         }
     }
     if (host) {
+        bool missing=false;
         for (unsigned slot=1;slot<Seats;++slot) {
             auto& channel=channels[slot];
-            if (!channel.at || Age(slot,now)<250) continue;
+            if (!channel.at) continue;
             auto& row=grid.pilots[slot];
-            row.car.live=row.car.ready=row.contact=0;
+            const bool disconnected=channel.Disconnected(now);
+            if (!disconnected && Age(slot,now)<250) continue;
+            row.car.live=row.car.ready=0;
+            if (disconnected && grid.phase==Running && row.finish<0) missing=true;
+            if (!disconnected || pauseUsed>=PauseLimit) row.contact=0;
             if (grid.phase==Lobby && now-channel.at>=5000) {
                 row={}; channel={}; quality[slot]={};
                 if (grid.mode==Match) { grid.Reset(); self.ready=0; }
             }
         }
-        if (grid.phase==Running && now<start) for (unsigned slot=0;slot<Seats;++slot) {
-            const auto& car=grid.pilots[slot].car;
-            if (car.id && (!car.live || Distance(car.pos,line[slot])>10)) {
-                grid.Reset(grid.mode==Match); self.ready=0; break;
+        if (grid.phase==Running) {
+            const bool wasPaused=grid.paused!=0;
+            if (missing || wasPaused) {
+                const auto hold=std::min<Tick>(now-lastStep,PauseLimit-pauseUsed);
+                start+=hold;
+                pauseUsed+=unsigned(hold);
+                grid.paused=missing?PauseLimit-pauseUsed:0;
             }
+            lastStep=now;
+            if (now<start) for (unsigned slot=0;slot<Seats;++slot) {
+                const auto& car=grid.pilots[slot].car;
+                if (!car.id || channels[slot].Disconnected(now)) continue;
+                if (wasPaused) line[slot]=car.pos;
+                else if (!car.live || Distance(car.pos,line[slot])>10) {
+                    grid.Reset(grid.mode==Match); self.ready=0; break;
+                }
+            }
+            grid.Step(int(std::int64_t(now)-std::int64_t(start)));
         }
-        if (grid.phase==Running) grid.Step(int(std::int64_t(now)-std::int64_t(start)));
         if (grid.phase==Lobby && now-advertised>=1000) {
             Beacon packet; packet.room=grid.room;
             memcpy(packet.name,self.name,sizeof(packet.name));
@@ -134,7 +156,10 @@ void Room::Pump(Tick now,unsigned short port) {
         }
     } else {
         if (now-advertised>3200) offer=0;
-        if (seen && now-seen>1000) { seen=0; self.ready=0; grid.pilots={}; quality={}; }
+        if (seen && now-seen>=HostTimeout) {
+            seen=0; self.ready=0; quality={};
+            if (grid.phase==Lobby) grid.pilots={};
+        }
     }
     if (now-sent<(!host && !grid.room?400:33)) return;
     sent=now;

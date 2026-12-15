@@ -103,6 +103,93 @@ static void TestArcade() {
     puts("OK: arcade goals, nitro, drift, replay interpolation, sessions and records");
 }
 
+static void TestRoomRecovery() {
+    Driver sample;
+    sample.roll=-.6f; sample.wheel=6.284f; sample.effects=7;
+    assert(sample.Valid());
+    sample.roll=.601f; assert(!sample.Valid());
+    sample.roll=-.601f; assert(!sample.Valid());
+    sample.roll=std::numeric_limits<float>::quiet_NaN(); assert(!sample.Valid());
+    sample.roll=.6f; sample.wheel=-.001f; assert(!sample.Valid());
+    sample.wheel=6.285f; assert(!sample.Valid());
+    sample.wheel=std::numeric_limits<float>::quiet_NaN(); assert(!sample.Valid());
+    sample.wheel=0; sample.effects=8; assert(!sample.Valid());
+    Grid check;
+    check.room=1; check.paused=1; assert(!check.Valid());
+    check.phase=Running; check.paused=PauseLimit; assert(check.Valid());
+    ++check.paused; assert(!check.Valid());
+    check.Reset(); assert(!check.paused && check.Valid());
+    check.magic=0x34444c52; assert(!check.Valid());
+
+    constexpr unsigned short port=39838;
+    constexpr unsigned loopback=0x0100007f;
+    Room host,guest;
+    assert(!host.Open(true,91,port) && !guest.Open(false,92,0));
+    guest.Join(loopback,91);
+    host.self.ready=host.self.live=guest.self.ready=guest.self.live=1;
+    guest.self.roll=-.6f; guest.self.wheel=6.284f; guest.self.effects=7;
+    auto& grid=host.grid;
+    assert(grid.route.Add({200,0,0}) && grid.route.Add({400,0,0}));
+    Tick now=1000;
+    auto pump=[&](unsigned steps) {
+        for (unsigned step=0;step<steps;++step) {
+            now+=50;
+            guest.Pump(now,port); host.Pump(now,port);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    };
+    pump(12);
+    auto& rival=grid.pilots[1];
+    const auto& copy=guest.grid.pilots[1];
+    assert(rival.car.id==92 && copy.car.roll==-.6f && copy.car.wheel==6.284f && copy.car.effects==7);
+    rival.score=6;
+    assert(host.Start(now));
+    pump(8);
+    for (unsigned step=0;step<12;++step) {
+        guest.sent=now+50;
+        pump(1);
+    }
+    assert(grid.paused && guest.grid.paused && grid.elapsed<0 && !rival.car.live);
+    const int countdown=grid.elapsed;
+    host.self.pos={30,0,0}; guest.self.pos={40,0,0};
+    guest.address=0;
+    pump(26);
+    assert(!guest.seen && copy.score==6 && grid.elapsed==countdown && grid.phase==Running);
+    guest.address=loopback;
+    pump(10);
+    assert(guest.seen && !grid.paused && grid.phase==Running && grid.elapsed<0 && grid.elapsed>=countdown);
+    pump(100);
+    assert(grid.elapsed>0 && grid.round==1);
+    host.self.pos=guest.self.pos={200,0,0};
+    pump(10);
+    assert(rival.passed==1 && copy.passed==1);
+    guest.address=0;
+    pump(10);
+    const int frozen=grid.elapsed;
+    const unsigned remaining=grid.paused;
+    host.self.pos={400,0,0};
+    pump(110);
+    assert(!guest.seen && copy.passed==1 && copy.score==6 && grid.elapsed==frozen);
+    assert(grid.paused && grid.paused+5500==remaining && grid.pilots[0].finish<0 && rival.score==6);
+    guest.address=loopback;
+    pump(10);
+    assert(guest.seen && !grid.paused && !guest.grid.paused && grid.round==1 && rival.car.live);
+    assert(grid.elapsed>=frozen && grid.elapsed<=frozen+500 && grid.pilots[0].finish>=0 && copy.passed==1);
+    guest.address=0;
+    pump(10);
+    assert(grid.paused && grid.paused<remaining-5500);
+    const int beforeLimit=grid.elapsed;
+    now+=grid.paused;
+    pump(1);
+    assert(!grid.paused && grid.elapsed==beforeLimit+50 && rival.car.id==92 && rival.passed==1);
+    guest.self.pos={400,0,0}; guest.address=loopback;
+    pump(12);
+    assert(grid.phase==Results && guest.grid.phase==Results && rival.finish>=0 && copy.passed==2);
+    assert(grid.pilots[0].score==10 && rival.score==12 && copy.score==12 && guest.grid.round==1);
+    guest.Close(); host.Close();
+    puts("OK: UDP effects, countdown recovery, reserved progress, bounded pause and single scoring");
+}
+
 static void TestGrid() {
     Room server,browser;
     assert(!server.Open(true,11,39834) && !browser.Open(false,22,39834));
@@ -247,7 +334,7 @@ static void TestCareer() {
     puts("OK: four trials, medals, daily rollover, collision and bridge");
 }
 int main() {
-    TestGrid(); TestCareer();
+    TestGrid(); TestRoomRecovery(); TestCareer();
     TestDriving();
     TestArcade();
     const auto addresses = LocalAddresses();

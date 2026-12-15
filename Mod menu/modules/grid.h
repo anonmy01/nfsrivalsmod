@@ -5,6 +5,8 @@
 
 namespace nfsmod::lan {
 constexpr unsigned Seats=6;
+constexpr unsigned PauseLimit=15000;
+constexpr unsigned HostTimeout=1000;
 #ifdef NFSMOD_ROOM_TEST_PORT
 constexpr unsigned short RoomPort=NFSMOD_ROOM_TEST_PORT;
 #else
@@ -34,9 +36,12 @@ struct Driver {
     float speed=0;
     char name[16]="Piloto";
     char model[32]{};
+    float roll=0, wheel=0;
+    unsigned effects=0;
     bool Valid() const {
         return !name[15] && !model[31] && ready<=1 && police<=1 && live<=1 && Distance(pos,{})<10000000 &&
-            Distance(heading,{})<1.1f && speed>=0 && speed<=1500;
+            Distance(heading,{})<1.1f && speed>=0 && speed<=1500 && std::abs(roll)<=.6f &&
+            wheel>=0 && wheel<=6.284f && effects<=7;
     }
 };
 struct Entry {
@@ -45,13 +50,16 @@ struct Entry {
     int finish=-1;
 };
 struct Grid {
-    unsigned magic=0x34444c52,room=0,sequence=0,mode=Circuit,phase=Lobby,round=0,revision=0;
+    static constexpr unsigned Magic=0x35444c52;
+    unsigned magic=Magic,room=0,sequence=0,mode=Circuit,phase=Lobby,round=0,revision=0;
     Point origin{};
     int elapsed=0;
+    unsigned paused=0;
     Course route{};
     std::array<Entry,Seats> pilots{};
     bool Valid() const {
-        if (magic!=0x34444c52 || !room || mode>Match || phase>Results || elapsed< -5000 || elapsed>MaxTime || !route.Valid()) return false;
+        if (magic!=Magic || !room || mode>Match || phase>Results || elapsed< -5000 || elapsed>MaxTime ||
+            paused>PauseLimit || (paused && phase!=Running) || !route.Valid()) return false;
         for (const auto& row:pilots) if (!row.car.Valid() || row.passed>route.count || row.rank>Seats || row.wins>2) return false;
         return true;
     }
@@ -72,7 +80,7 @@ struct Grid {
         return mode==Match && std::any_of(pilots.begin(),pilots.end(),[](const Entry& row){return row.wins>=2;});
     }
     void Reset(bool keepWins=false) {
-        phase=Lobby; elapsed=0; ++revision;
+        phase=Lobby; elapsed=0; paused=0; ++revision;
         for (auto& row:pilots) {
             const unsigned wins=keepWins?row.wins:0;
             row={row.car,0,row.score}; row.car.ready=0;
@@ -89,7 +97,7 @@ struct Grid {
         Reset(keep);
     }
     void Step(int time) {
-        if (phase!=Running) return;
+        if (phase!=Running || paused) return;
         const int previous=elapsed;
         elapsed=std::clamp(time,-5000,MaxTime);
         if (elapsed<0) return;
@@ -136,7 +144,7 @@ struct Grid {
 };
 static_assert(sizeof(Grid)<1200);
 struct Beacon {
-    unsigned magic=0x34414c52,room=0;
+    unsigned magic=0x35414c52,room=0;
     char name[16]{};
 };
 struct Room {
@@ -145,9 +153,15 @@ struct Room {
     bool host=false;
     unsigned address=0,offer=0,serial=0;
     Beacon found{};
-    Tick seen=0,sent=0,advertised=0,start=0;
+    Tick seen=0,sent=0,advertised=0,start=0,lastStep=0;
+    unsigned pauseUsed=0;
     std::array<Point,Seats> line{};
-    struct Channel { unsigned ip=0,sequence=0; unsigned short port=0; Tick at=0; };
+    struct Channel {
+        unsigned ip=0,sequence=0;
+        unsigned short port=0;
+        Tick at=0,confirmed=0;
+        bool Disconnected(Tick now) const { return at && (now-at>=250 || now-confirmed>=HostTimeout); }
+    };
     std::array<Channel,Seats> channels{};
     std::array<Quality,Seats> quality{};
     unsigned Age(unsigned slot,Tick now) const {
@@ -168,6 +182,7 @@ struct Room {
         grid.origin=self.pos;
         for (unsigned slot=0;slot<Seats;++slot) line[slot]=grid.pilots[slot].car.pos;
         grid.phase=Running; grid.elapsed=-5000; ++grid.round; start=now+5000;
+        lastStep=now; pauseUsed=grid.paused=0;
         return true;
     }
 };

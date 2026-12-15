@@ -6,6 +6,37 @@ inline unsigned rewarded=0;
 inline int roomError=0;
 inline const char* modes[]={"Corrida","Caçada","Rei da estrada","Duelo"};
 inline ghost::View currentView=ghost::View::None;
+inline void LeagueMenu() {
+    if (!ImGui::CollapsingHeader("Campeonato e rivalidades")) return;
+    ImGui::Text("Temporada %u   /   Provas que você organizou",league.season);
+    auto order=league.standings;
+    std::sort(order.begin(),order.end(),[](const auto& left,const auto& right){
+        return left.points!=right.points?left.points>right.points:left.wins>right.wins;
+    });
+    for (const auto& row:order) if (row.rounds)
+        ImGui::Text("%s   %u pts   %u vitórias em %u provas",row.name,row.points,row.wins,row.rounds);
+    const char* name=season.data.name[0]?season.data.name:"Piloto";
+    ImGui::TextDisabled("Confrontos diretos de %s em todas as salas, sem empates",name);
+    const int mine=league.Find(name);
+    if (mine>=0) for (unsigned index=0;index<league.standings.size();++index) {
+        const auto wins=league.victories[mine][index],losses=league.victories[index][mine];
+        if (wins || losses) ImGui::Text("%s   %u x %u   %s",name,wins,losses,league.standings[index].name);
+    }
+    if (leagueDirty) ImGui::TextWrapped("Aguardando gravação do campeonato no disco.");
+    if (!room.Active() || (room.host && room.grid.phase==lan::Lobby)) {
+        if (ImGui::SmallButton("Nova temporada")) ImGui::OpenPopup("Reiniciar placar");
+        if (ImGui::BeginPopup("Reiniciar placar")) {
+            ImGui::TextUnformatted("Zerar os pontos e manter as rivalidades?");
+            if (ImGui::Button("Confirmar")) {
+                league.NextSeason(); leagueDirty=true; Flush(GetTickCount64(),true);
+                if (room.Active()) league.Restore(room.grid);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine(); if (ImGui::Button("Cancelar")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+    }
+}
 inline void RoomMenu(ghost::Options& options) {
     auto& grid=room.grid;
     static std::string addresses=lan::LocalAddresses();
@@ -29,6 +60,7 @@ inline void RoomMenu(ghost::Options& options) {
         }
         if (ImGui::SmallButton("Restaurar câmera")) options={};
     }
+    LeagueMenu();
     Races();
     auto direct=[]() {
         ImGui::SetNextItemWidth(155);
@@ -71,11 +103,14 @@ inline void RoomMenu(ghost::Options& options) {
         direct();
         return;
     }
-    if (!room.host && !room.seen) { ImGui::TextWrapped("Esperando o anfitrião. A sala pode estar cheia ou em corrida."); return; }
+    if (!room.host && !room.seen) {
+        ImGui::TextWrapped(grid.phase==lan::Running?"Reconectando à prova. Mantenha a sala aberta.":"Esperando o anfitrião. A sala pode estar cheia ou em corrida."); return;
+    }
     ImGui::SameLine();
     ImGui::Text("%s   /   %s",modes[grid.mode],grid.phase==lan::Lobby?"Livre":grid.phase==lan::Running?"Em prova":"Resultado");
     const char* source=currentView==ghost::View::Native?"Matriz do jogo":currentView==ghost::View::Pose?"Pose + FOV do jogo":currentView==ghost::View::Chase?"Estimada pelo carro (~)":"Sem câmera / só radar";
     ImGui::TextDisabled("Câmera   %s",source);
+    if (grid.paused) ImGui::Text("Reconexão   /   pausa restante %.1f s",grid.paused*.001);
     std::array<unsigned,lan::Seats> order{0,1,2,3,4,5};
     std::sort(order.begin(),order.end(),[&](unsigned first,unsigned second){
         const auto& left=grid.pilots[first]; const auto& right=grid.pilots[second];
@@ -104,6 +139,7 @@ inline void RoomMenu(ghost::Options& options) {
         if (driver.id && driver.live) {
             ImGui::Text("%s   /   %s   /   %.0f km/h",driver.name,driver.model,driver.speed);
             ImGui::TextDisabled("X %.2f    Y %.2f    Z %.2f",driver.pos[0],driver.pos[1],driver.pos[2]);
+            ImGui::TextDisabled("Inclinação %+.1f°   %s%s%s",driver.roll*57.29578f,driver.effects&1?"Drift  ":"",driver.effects&2?"Voo  ":"",driver.effects&4?"Frenagem":"");
             if (driver.id!=room.self.id && (room.host || !index)) {
                 const auto& quality=room.quality[index];
                 const auto ping=quality.Ping(GetTickCount64());
@@ -128,8 +164,9 @@ inline void RoomMenu(ghost::Options& options) {
             if (grid.mode!=oldMode || course.count!=grid.route.count || course.gates!=grid.route.gates) {
                 grid.Reset(); room.self.ready=0;
             }
-            ImGui::TextWrapped("Durante a contagem, mover mais de 10 m ou perder o sinal cancela a largada.");
-            if (grid.Ready()) {
+            ImGui::TextWrapped("Fique parado na contagem. Quedas de rede pausam o cronômetro por até 15 s por prova.");
+            if (!lan::League::Unique(grid)) ImGui::TextWrapped("Para salvar o placar, usem apelidos diferentes. Saia da sala para alterar o apelido.");
+            else if (grid.Ready()) {
                 if (ImGui::Button("Largar em 5 segundos")) room.Start(GetTickCount64());
             } else ImGui::TextWrapped("Todos devem estar na pista e prontos. Use as duas equipes na caçada. Nas demais provas, fique a 80 m ou mais do primeiro ponto.");
         } else if (grid.route.count && ImGui::Button("Copiar percurso para Exploração")) {
@@ -204,25 +241,50 @@ inline void DriverCard(const lan::Grid& grid,int mine,int peer,float distance) {
     }
     ImGui::End(); ImGui::PopFont();
 }
-inline void DriveRoom(const esp::Entity* player,const esp::Snapshot* world,const ghost::Options& options,lan::Tick now,bool visible) {
+inline void DriveRoom(const esp::Snapshot* world,const ghost::Options& options,lan::Tick now,bool visible) {
     currentView=ghost::View::None;
+    const esp::Entity* player=nullptr;
+    if (world && world->managerIdentity && world->selectionValidated && world->at<=now && now-world->at<250)
+        for (const auto& entity:world->entities) if (entity.selected && entity.observedAt && entity.observedAt<=now && now-entity.observedAt<250) {
+            if (player) { player=nullptr; break; }
+            player=&entity;
+        }
     auto& self=room.self;
     snprintf(self.name,sizeof(self.name),"%.15s",season.data.name[0]?season.data.name:"Piloto");
     self.live=player!=nullptr; self.xp=season.data.xp;
     self.age=player && now>=player->observedAt?unsigned(std::min<lan::Tick>(1000,now-player->observedAt)):1000;
+    static lan::Tick last=0;
+    static std::uintptr_t vehicle=0;
+    self.effects=0;
     if (player) {
         self.pos=player->position;
         snprintf(self.model,sizeof(self.model),"%.31s",player->model.empty()?"Modelo desconhecido":player->model.c_str());
         self.heading=player->forwardValid?player->forward:lan::Point{};
         self.speed=player->speedKmhValid?player->speedKmh:0;
+        self.roll=player->roll;
+        const auto& motion=run.driving;
+        const bool fresh=run.live && run.identity==player->identity && run.at==player->observedAt && motion.valid;
+        if (fresh) self.effects=unsigned(motion.drift) | (unsigned(motion.flight>=160)<<1) | (unsigned(motion.measured && motion.braking>=2.f)<<2);
+        const auto delta=player->observedAt-last;
+        if (vehicle==player->identity && delta<250) {
+            const float speed=fresh && motion.oriented?motion.longitudinal:self.speed/3.6f;
+            self.wheel=std::fmod(self.wheel+speed*float(delta)/340.f,6.2831853f);
+            if (self.wheel<0) self.wheel+=6.2831853f;
+        } else self.wheel=0;
+        last=player->observedAt; vehicle=player->identity;
+    } else {
+        last=0; vehicle=0;
     }
     room.Pump(now);
+    if (room.host) league.Restore(room.grid);
     const auto& grid=room.grid;
     const int mine=grid.Find(self.id);
     if (mine<0) return;
     const auto& entry=grid.pilots[mine];
     if (grid.phase==lan::Results && rewarded!=grid.round) {
         rewarded=grid.round;
+        const bool recorded=league.Record(grid,room.host);
+        if (recorded) leagueDirty=true;
         if ((grid.mode==lan::Match || grid.mode==lan::Circuit) && entry.finish>=0 &&
             std::count_if(grid.pilots.begin(),grid.pilots.end(),[](const auto& row){return row.car.id!=0;})==2) {
             for (const auto& rival:grid.pilots) if (rival.car.id && rival.car.id!=self.id && rival.finish>=0) {
@@ -232,6 +294,7 @@ inline void DriveRoom(const esp::Entity* player,const esp::Snapshot* world,const
         if (entry.rank==1) { season.Award(16,"Conquista   /   Vitória na sala LAN"); Notify("Vitória na sala   +250 XP"); season.data.Earn(250); }
         else Notify("Fim de prova   /   Confira o placar da sala");
         season.dirty=true; Flush(now,true);
+        if (!recorded) Notify("Liga não salva. Confira os apelidos e o limite de 32 pilotos.");
     }
     if (!visible || !player || !world) return;
     auto* viewport=ImGui::GetMainViewport();
@@ -250,6 +313,8 @@ inline void DriveRoom(const esp::Entity* player,const esp::Snapshot* world,const
             const bool directed=lan::Distance(other.heading,{})>.9f;
             ghost::Motion car;
             car.Place(other.pos,directed?other.heading:lan::Point{0,0,1});
+            car.roll=other.roll; car.wheel=other.wheel;
+            car.drifting=(other.effects&1)!=0; car.airborne=(other.effects&2)!=0; car.braking=(other.effects&4)!=0;
             ghost::Draw(car,matrix,distance,view==ghost::View::Chase,directed,other.name);
         }
     }
@@ -258,7 +323,9 @@ inline void DriveRoom(const esp::Entity* player,const esp::Snapshot* world,const
         return;
     }
     char text[120];
-    if (grid.elapsed<0) sprintf_s(text,"LARGADA   %d",(999-grid.elapsed)/1000);
+    if (!room.host && !room.seen) sprintf_s(text,"RECONECTANDO   /   Aguarde na pista");
+    else if (grid.paused) sprintf_s(text,"REDE   /   Pare o carro    %.1f s de pausa",grid.paused*.001);
+    else if (grid.elapsed<0) sprintf_s(text,"LARGADA   %d",(999-grid.elapsed)/1000);
     else if (grid.mode==lan::Hunt) sprintf_s(text,"CAÇADA    %.1f s    %s",(90000-grid.elapsed)*.001,self.police?"Polícia":entry.finish>=0?"Capturado":"Fuja");
     else if (auto gate=NextGate()) sprintf_s(text,"%s    %u / %u    %.0f m    %.1f s",modes[grid.mode],entry.passed+1,grid.route.count,lan::Distance(self.pos,*gate),grid.mode==lan::Crown?entry.lead*.001:grid.elapsed*.001);
     else sprintf_s(text,"Chegada    %.2f s",entry.finish*.001);

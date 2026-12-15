@@ -24,6 +24,7 @@ struct Entity {
     std::array<float, 3> position{};
     std::array<float, 3> forward{};
     bool forwardValid = false;
+    float roll = 0;
     std::uintptr_t identity = 0;
     std::uint64_t observedAt = 0;
     // Unknown until a build-specific instance link has been demonstrated.
