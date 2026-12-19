@@ -1,12 +1,12 @@
 # RivalsMod — progresso e próximos passos
 
-**15 de dezembro de 2026 · Versão instalada 15.00** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
+**19 de dezembro de 2026 · Versão instalada 15.20 (revisada)** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
 
-**Por onde retomar** — Ao receber “continuar”, avançar uma etapa e publicar a entrega no repositório privado. O teste em dois PCs da 15.00 segue pendente. A lista de ideias fora destas quatro etapas serve como contexto.
+**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. Pendente: validação em pista da 15.20 revisada e instalação no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
 
 1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
-2. **Mapa inteligente · 15.10 compilada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. Falta validar em pista e em dois PCs.
-3. **Telemetria avançada · próxima** — Validar marcha, RPM e nitro, identificar perseguições, fugas, garagem, pausa e carregamento, aprimorar saltos e drift e conferir orientação completa.
+2. **Mapa inteligente · 15.10 instalada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. **Validada em pista nos dois PCs pelo jogador em 17/12.**
+3. **Telemetria avançada · 15.20 (revisada) instalada (19/12)** — Validação de marcha, RPM e nitro, poderes equipados, HP por papel, nitro com números reais e diagnóstico de câmera (ver seção 11; a reconstrução de VP foi removida na revisão).
 4. **Interface 4.0** — Reformular o menu, personalizar temas, editar o HUD por arraste e criar central de notificações e painel de diagnóstico e desempenho.
 
 | Etapa | Situação | Próxima evidência útil |
@@ -14,8 +14,9 @@
 | 14.00 · Clube | Instalada e publicada | Conferir a experiência em pista e a LAN em dois PCs |
 | 14.50 · Física e telemetria | Instalada e publicada | Validar eixos, marcha, RPM e nitro em dois carros |
 | 14.60 · LAN unificada | Substituída pela 15.00 | Backup local da DLL e do catálogo conferido |
-| 15.00 · LAN 4.0 | Instalada neste PC | Conferir placa, manobras, reconexão e classificação em dois PCs |
-| 15.10 · Mapa inteligente | Pacote pronto | Instalar nos dois PCs e validar persistência, LAN e navegação |
+| 15.00 · LAN 4.0 | Substituída pela 15.10 | Conferir placa, manobras, reconexão e classificação em dois PCs |
+| 15.10 · Mapa inteligente | **Validada em pista nos dois PCs (17/12)** | Conferir custo de mapas grandes e conflito da tecla M em uso longo |
+| 15.20 · Telemetria avançada | **Instalada neste PC (19/12, revisada)** | Validar em pista os campos novos (ver seção 11); instalar no segundo PC |
 
 Uma caixa marcada indica que o recurso descrito existe na versão indicada. As caixas abertas com **Validar** ou **Parcial** registram o que falta comprovar ou completar. **Investigar** indica uma hipótese cuja viabilidade continua em aberto. As demais caixas abertas são propostas.
 
@@ -231,6 +232,35 @@ Proposta de painel opcional. Os números abaixo são exemplos de apresentação 
 - [x] **14.50** — Reunir os instrumentos em `Arcade → Telemetria`, com unidades, estimativas, indicação de indisponibilidade e HUD opcional.
 - [ ] Cronometrar 0–100 e 0–200 km/h, medir distância de frenagem de 100 a 0 km/h e salvar recordes por carro.
 
+## 11. Telemetria avançada 15.20 (em andamento)
+
+Aprovada pelo jogador em 17/12 a partir de `nfs14estudos\MOD_MENU_OFFSETS_REFERENCE.md` (offsets validados por análise estática, ainda sem confirmação em runtime). Ponto de restauração `base_15_10` disponível para reversão. Escopo aprovado:
+
+**Melhorias em recursos existentes:**
+- [x] **HP por papel (18/12; revisado 19/12)** — vtables de saúde por papel (Racer 0x15415D0, Cop 0x154F250, Traffic 0x1568420) aceitas como fonte de +0x20/+0x24 além da genérica 0x1566E80; máximo continua vindo da instância (+0x24). **Revisão 19/12:** o veículo de corrida tem o genérico E o do papel; contar os dois invalidava a fonte inteira (falha sentida em pista). Agora o genérico validado em pista tem preferência e o do papel só entra como fallback quando não existe genérico.
+- [x] **Nitro com números reais (18/12)** — quantidade +0x2F0, consumo +0x2E8, recarga +0x2EC, estado +0x2E0 e capacidade pela config (Config+0x18) com portões de faixa e revalidação; exibição já normalizada pela capacidade. Leitura restrita ao veículo selecionado.
+- [ ] **Perfil do veículo** — RaceVehicleNameId +0x138 **implementado (18/12; revisado 19/12)** na cadeia já validada (vtable 0x15F2470, lido de Q[V+0x30]), agora apenas para o veículo selecionado (custo por quadro nos oponentes); VehicleBaseHeat +0x28 **pendente de cadeia**: RaceVehicleReference (0x1FF46D8) declara VehicleInfo em +0x18 com tipo não resolvido e não há vínculo documentado da entidade até ele. Não fabricado.
+- [ ] **Câmera: reconstruir VP quando dirty — REMOVIDA na revisão de 19/12.** A reconstrução com apenas FOV/aspecto produziu projeção errada em pista; CAMERA_NEXT_20261212.md (linhas 69, 137 e 161-163) mostra que o builder 0x5A0530 consome também os pares Q+0x40/0x48, Q+0x80/0x84 e o sinal de clip-W Q+0x89, com meia-altura e deslocamento vertical no ramo perspectiva, e que "apenas FOV/aspecto não preserva todas as opções" — FOV horizontal/vertical não demonstrado e +0x74 é aspecto de referência, não o do viewport. O comportamento da câmera voltou ao da 15.10 (amostra dirty descartada). Reconstrução fiel exige portar o caminho completo do builder.
+
+**Recursos novos:**
+- [x] **Painel "Poderes equipados" (18/12; revisado 19/12)** — coleção W+0x2B8..0x2C0 (até 4; WORLD_NEXT:135-139), por arma: vptr 0x1571330, Data=[arma+0x30] **com portão da vtable Data 0x16072F8 (adicionado na revisão; antes o nome podia vir de objeto errado)**, ShortStringId Data+0x80, nível arma+0x328, slot arma+0x6E8 e cache de cooldown arma+0x6F8 agora opcional — não invalida a identidade da arma e não é cronômetro atual (POWER_FOLLOWUP:10,17). Exibido como configuração; contador vivo permanece não resolvido.
+- [ ] **Perseguição/fuga real — pendente de instância viva.** Os getters (0x8AB230, 0x993200) são `lea rax,[rip+X]; ret` e apontam apenas para o ClassInfo (0x1FAFFF0 / 0x1FC2600), não para slot de instância; WORLD_NEXT veda transplantar as listas do ESP para GameModeEntity. Próximo passo: investigar em jogo aberto com as ferramentas de leitura (monitor/scan) antes de qualquer leitura. A heurística atual (proximidade + velocidade) permanece como fallback.
+- [ ] **Checkpoints do jogo — pendente de instância ativa** (mesma razão; exibir somente quando localizável). Config conhecida: CurrentCheckpointIndex +0x18, Upcoming +0x20, Following +0x30.
+- [x] **HUD "como ganho nitro" (18/12)** — Buildup=[S+0x2C0] (vtable 0x14CD0E8): HighSpeedThreshold +0x4C comparado à velocidade (mesmo cálculo do jogo) e pesos por fonte (drift +0x18, draft +0x1C, rasante +0x20/+0x24, takedown +0x60, CollisionDisableTime +0x48) na página Veículo e no HUD de instrumentos do Arcade. Nota da revisão 19/12: os links S+0x2B8/+0x2C0 não constam nos relatórios de estudos (a rota documentada são os getters 0x130E220/0x130E210); seguem validados por vtable em runtime — se o link estiver errado, o painel fica oculto, não errado.
+- [x] **Diagnóstico de câmera (18/12)** — FOV +0x64, near +0x6C, far +0x70, aspect +0x74 do bloco de vista, lidos com portões (near<far, finitos); sem marca de "VP reconstruída" após a revisão.
+- [x] **Velocidade em mph opcional (18/12)** — fator 2.237 da constante do jogo, alternável por caixa de seleção ao lado da velocidade física.
+
+**Auditoria de 19/12:** comparação completa dos offsets da 15.10 com a pasta `nfs14estudos` (SHA do NFS14.exe idêntico `CF186CD4…`; catálogo byte-idêntico `50BE6E82…`; zero divergências nos ~30 offsets cobertos; os demais são pesquisa própria sem contradição). Conclusão: a base 15.10 está correta; as falhas em pista da 15.20 estavam nas rotas novas, corrigidas nesta revisão.
+
+**Validações que exigem o jogo aberto (confirmar antes de oficializar):**
+- [ ] Velocímetro físico × painel do jogo (magnitude 3D inclui subidas).
+- [ ] Barra de nitro: +0x510 (UI) e +0x2F0 (quantidade) contra a barra visual; capacidade real da config.
+- [ ] HP por papel para polícia e tráfego; "destruído" só com zero persistente.
+- [ ] Nomes e heat por modelo não nulos em pista.
+- [ ] Coleção de armas viva (W+0x2B8, 16 bytes + refs).
+
+**Investigação futura (fora da 15.20):** munição viva (this não resolvido), timer de fuga atual, heat/perseguidores ao vivo, ESP com VP própria (ramo oblíquo não portado), checkpoints ao vivo, medidor de buildup por fonte, enums de estado NOS e slots, FOV h/v, postos de reparo, hook de telemetria do jogo. Modificadores de gameplay (god mode, munição infinita, cooldown zero) foram listados mas NÃO fazem parte da 15.20 — risco alto de escrita no estado do jogo.
+
 ## Validação em pista e continuidade
 
 | Evidência | Registro em 14/12/2026 |
@@ -241,7 +271,7 @@ Proposta de painel opcional. Os números abaixo são exemplos de apresentação 
 
 - [ ] **Solo** — Conferir `Insert`, mouse, `F1`, `M`, notificações e persistência após reiniciar. Observar se `M` também aciona o mapa original.
 - [ ] **Dois carros** — Conferir RPM, marcha, ré, neutro, nitro, dano e reparo comparando com o painel do jogo.
-- [ ] **Dois PCs com a 15.00** — Seguir o [guia](GUIA_14.md) para testar descoberta, entrada, equipes, pronto, contagem e Caçada. Conferir câmera, fantasma, reconexão e placar nos dois lados.
+- [ ] **Dois PCs** — Este PC já tem a 15.10; falta instalar no segundo PC. Seguir o [guia](GUIA_14.md) para testar descoberta, entrada, equipes, pronto, contagem e Caçada. Conferir câmera, fantasma, reconexão e placar nos dois lados.
 - [ ] **Duas rodadas** — Testar envio de percurso, parciais, classificação e perda de sinal. Anotar o que ocorreu em cada PC.
 
 Ao avançar, marcar apenas o escopo concluído e registrar a versão, a data, a evidência disponível e a próxima pendência. Manter a instalação, os backups e o histórico de testes em [MEMORIA.md](MEMORIA.md).
@@ -254,3 +284,4 @@ Ao avançar, marcar apenas o escopo concluído e registrar a versão, a data, a 
 | 15/12/2026 | 14.60 | Projeto de desenvolvimento privado e ZIP de instalação | Cópia limpa compilada fora do jogo, testes C++, HUD, entrada, câmera e empacotamento aprovados | Validar o fantasma em dois PCs reais |
 | 15/12/2026 | 15.00 | LAN 4.0, fantasma, efeitos, reconexão e liga | Build x64, UDP local, WARP, câmera, entrada, liga, 20 exportações, ZIP e hashes aprovados | Conferir em dois PCs reais e seguir para a etapa 2 |
 | 15/12/2026 | 15.10 | Etapa 2, mapa persistente, LAN, favoritos e rotas | Build x64, UDP local, WARP, mouse, recuperação, exportações e ZIP aprovados | Testar em pista e retomar pela etapa 3 |
+| 16/12/2026 | 15.10 | Documento atualizado para refletir a instalação local da 15.10; validação em pista e segundo PC seguem pendentes | Conferência documental; ponto de restauração base 15.10 e Git local criados (commit 00cb575) | Instalar no segundo PC e validar em pista |

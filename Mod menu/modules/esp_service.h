@@ -43,6 +43,23 @@ struct Entity {
     bool healthCandidateValid = false;
     float healthCandidate = 0, healthMaximumCandidate = 0;
     std::string model;
+    // PATCH 15.20: static-study fields (nfs14estudos); each needs runtime
+    // validation before promotion. Invalid reads keep the defaults below.
+    bool nitroRealValid = false;
+    float nitroQuantity = 0, nitroConsumption = 0, nitroRecharge = 0, nitroCapacity = 0;
+    unsigned nitroState = 0xFFFFFFFFu;
+    bool nitroBuildupValid = false;
+    float nitroHighSpeedThreshold = 0, nitroBoostDrift = 0, nitroBoostDraft = 0;
+    float nitroBoostNearMiss = 0, nitroBoostNearMissOncoming = 0, nitroBoostTakedown = 0;
+    float nitroCollisionDisable = 0;
+    std::string nameId;
+    struct WeaponInfo {
+        std::string name;
+        unsigned level = 0, slot = 0;
+        float cooldown = 0;
+    };
+    std::vector<WeaponInfo> weapons;
+    bool weaponsValid = false;
 };
 
 struct Snapshot {
@@ -58,6 +75,10 @@ struct Snapshot {
     std::array<float, 16> viewProjection{};
     std::array<float, 3> cameraPosition{};
     std::array<float, 3> cameraForward{};
+    // PATCH 15.20: view-block parameters for the telemetry/camera diagnostics.
+    bool cameraParamsValid = false;
+    float cameraFovRadians = 0, cameraNear = 0, cameraFar = 0, cameraAspect = 0;
+    bool cameraRebuilt = false; // VP reconstructed from parameters, not the cached VP
     std::vector<Entity> entities;
     // Occupied counts non-null slots, including objects rejected by validation.
     std::uint32_t capacity = 0, occupied = 0;

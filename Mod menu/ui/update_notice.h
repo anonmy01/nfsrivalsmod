@@ -29,7 +29,7 @@ inline int Installed() {
     unsigned major=0,minor=0;
     if (sscanf_s(NFSMOD_VERSAO_STR,"b2v%u.%u",&major,&minor)==2) return int(major*1000+minor);
 #endif
-    return 15010;
+    return 15020;
 }
 struct Internet {
     HINTERNET handle;

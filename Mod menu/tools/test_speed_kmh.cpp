@@ -197,6 +197,24 @@ int main() {
     candidate={}; candidate.storage=f.Storage(); candidate.header[off::ComponentCount]=2;
     ReadRole(f.module,candidate); ReadHealthCandidate(f.module,candidate);
     Require(!candidate.entity.healthCandidateValid,"ambiguous health components rejected");
+    // A role marker and the generic Health component coexist on the same
+    // vehicle. The marker classifies the role; it is not a competing HP source.
+    f.Reset();
+    Store(f.C(),f.module+off::HealthComponentVtable);
+    Store(f.C()+off::HealthCurrent,75.0f);
+    Store(f.C()+off::HealthMaximum,100.0f);
+    Store(f.B(),f.module+off::RacerComponentVtable);
+    Store(f.Storage()+off::ComponentEntries+8,f.C());
+    Store(f.Storage()+off::ComponentEntries+16+8,f.B());
+    candidate={}; candidate.storage=f.Storage(); candidate.header[off::ComponentCount]=2;
+    ReadRole(f.module,candidate); ReadHealthCandidate(f.module,candidate);
+    Require(candidate.entity.role==VehicleRole::Racer,
+        "role marker still classifies the vehicle as Racer");
+    Require(candidate.entity.healthCandidateValid,
+        "role marker and generic Health coexist without hiding HP");
+    Require(candidate.entity.healthCandidate==75.0f &&
+        candidate.entity.healthMaximumCandidate==100.0f,
+        "generic Health values survive a coexisting role marker");
     std::cout<<"speed km/h: component discovery, XYZ conversion, gates, rereads, read failures and cache invalidation passed\n";
-    std::cout<<"health candidate: bounds, identity replacement and ambiguity passed\n";
+    std::cout<<"health candidate: bounds, identity replacement, ambiguity and role coexistence passed\n";
 }

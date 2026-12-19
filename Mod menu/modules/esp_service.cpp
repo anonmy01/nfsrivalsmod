@@ -161,7 +161,35 @@ void Camera(Address module, Snapshot& s) {
     // Only view zero is admissible when the renderer has exactly one view.
     Address q = 0;
     if (!Add(renderer, off::CameraCurrent, q)) return;
+    // PATCH 15.20: view-block parameters for the diagnostics panel. They are
+    // inputs to the engine's projection builder, so they stay meaningful even
+    // when the derived VP cache is marked dirty.
+    std::uint32_t mode=0;
+    float fovRadians=0,nearPlane=0,farPlane=0,aspect=0;
+    std::uint8_t oblique=0;
+    const bool paramsReadable =
+        !Read(q,off::ViewMode,mode) ? false :
+        (Read(q,off::ViewFovRadians,fovRadians) && Read(q,off::ViewNear,nearPlane) &&
+         Read(q,off::ViewFar,farPlane) && Read(q,off::ViewAspect,aspect) &&
+         Read(q,off::ViewObliqueFlag,oblique) &&
+         std::isfinite(fovRadians) && std::isfinite(nearPlane) && std::isfinite(farPlane) &&
+         std::isfinite(aspect) && nearPlane<farPlane);
+    if (paramsReadable) {
+        s.cameraFovRadians=fovRadians;
+        s.cameraNear=nearPlane;
+        s.cameraFar=farPlane;
+        s.cameraAspect=aspect;
+        s.cameraParamsValid=true;
+    }
     std::uint8_t dirty = 0;
+    // PATCH 15.20 revisada em 19/12: a reconstrução offline da VP foi removida.
+    // CAMERA_NEXT_20261212.md (linhas 69, 137 e 161-163) mostra que o builder
+    // 0x5A0530 consome também os pares Q+0x40/0x48, Q+0x80/0x84 e o sinal de
+    // clip-W Q+0x89, com meia-altura e deslocamento vertical no ramo perspectiva;
+    // FOV horizontal/vertical não demonstrado e +0x74 é aspecto de referência.
+    // "Apenas FOV/aspecto não preserva todas as opções" — sem o builder completo
+    // a reconstrução produziu projeção errada em pista. O diagnóstico de
+    // parâmetros (FOV/near/far/aspecto) acima permanece.
     if (!Read(q, off::Dirty, dirty) || (dirty & 1)) {
         s.cameraStatus = "Cache da camera dirty ou ilegivel"; return;
     }
@@ -282,19 +310,28 @@ struct Candidate {
     SpeedSource speedSource;
     SpeedState speedState;
     SpeedSource healthSource;
+    SpeedSource weaponSystem;
 };
 void ReadHealthCandidate(Address module,Candidate& c) {
     c.entity.healthCandidateValid=false;
     const auto& source=c.healthSource;
     Address object=0;
     std::array<float,2> values{};
-    if (!source.object || !Read(source.entry,0,object) || object!=source.object ||
-        !Type(object,module,off::HealthComponentVtable) ||
+    // PATCH 15.20: the per-role ClientRaceVehicleHealthComponent vtables are
+    // accepted alongside the generic one; the maximum still comes from the
+    // instance (+0x24), never from a per-faction constant.
+    const bool healthType = source.object && (
+        source.vtable==module+off::HealthComponentVtable ||
+        source.vtable==module+off::RacerComponentVtable ||
+        source.vtable==module+off::CopComponentVtable ||
+        source.vtable==module+off::TrafficComponentVtable);
+    if (!healthType || !Read(source.entry,0,object) || object!=source.object ||
+        !Type(object,module,source.vtable-module) ||
         !Read(object,off::HealthCurrent,values) ||
         !std::isfinite(values[0]) || !std::isfinite(values[1]) ||
         values[1]<=0 || values[0]<0 || values[0]>values[1] ||
         !Read(source.entry,0,object) || object!=source.object ||
-        !Type(object,module,off::HealthComponentVtable)) return;
+        !Type(object,module,source.vtable-module)) return;
     static_assert(off::HealthMaximum==off::HealthCurrent+sizeof(float));
     c.entity.healthCandidate=values[0];
     c.entity.healthMaximumCandidate=values[1];
@@ -330,6 +367,79 @@ void ReadModel(Address module, Candidate& c) {
     if (!terminated || value.empty() || !Read(c.target,off::VehicleData,again) || again!=data ||
         !Type(data,module,off::VehicleDataVtable) || !Read(data,off::VehicleModelName,nameAgain) || nameAgain!=name) return;
     c.entity.model=std::move(value);
+    // PATCH 15.20 revisada em 19/12: lido apenas para o veículo selecionado
+    // (só o painel do selecionado exibe NameId; evita até 192 leituras
+    // protegidas por veículo e por quadro nos oponentes).
+    if (c.entity.selected) {
+        Address idPointer=0;
+        std::string idValue;
+        bool idTerminated=false;
+        if (Read(data,off::VehicleNameId,idPointer) && idPointer>=0x10000) {
+            for (std::size_t i=0;i<off::MaxModelBytes;++i) {
+                unsigned char ch=0;
+                if (!Read(idPointer,i,ch)) break;
+                if (!ch) { idTerminated=true; break; }
+                if (ch<32 || ch>126) break;
+                idValue.push_back(static_cast<char>(ch));
+            }
+            if (idTerminated && !idValue.empty() && idValue!=c.entity.model)
+                c.entity.nameId=std::move(idValue);
+        }
+    }
+}
+// PATCH 15.20: equipped powers/weapons from the weapon-system component
+// (collection W+0x2B8..0x2C0, at most off::WeaponMax entries). Only the
+// selected vehicle is inspected; every link is vtable-gated and re-read once.
+void ReadWeapons(Address module,Candidate& c) {
+    c.entity.weapons.clear();
+    c.entity.weaponsValid=false;
+    const auto& system=c.weaponSystem;
+    if (!system.object || !c.entity.selected) return;
+    Address begin=0,end=0;
+    if (!Read(system.object,off::WeaponBegin,begin) ||
+        !Read(system.object,off::WeaponEnd,end) || !Pointer(begin) || !Pointer(end) ||
+        end<begin || end-begin>off::WeaponMax*sizeof(Address)) return;
+    const std::size_t count=static_cast<std::size_t>((end-begin)/sizeof(Address));
+    std::vector<Entity::WeaponInfo> weapons;
+    for (std::size_t i=0;i<count;++i) {
+        Address weapon=0;
+        if (!Read(begin,i*sizeof(Address),weapon) || !Pointer(weapon) ||
+            !Type(weapon,module,off::WeaponEntityVtable)) return;
+        Address data=0,stringId=0;
+        unsigned level=0,slot=0;
+        float cooldown=0;
+        // PATCH 15.20 revisada em 19/12: exigir a vtable Data 0x16072F8 antes de
+        // ler ShortStringId (roteiro WORLD_NEXT:139 e POWER_FOLLOWUP:17). +0x6F8
+        // é cache inicial de CooldownTime, não cronômetro atual — leitura
+        // opcional que não invalida a identidade da arma.
+        if (!Read(weapon,off::WeaponData,data) || !Pointer(data) ||
+            !Type(data,module,off::WeaponDataVtable) ||
+            !Read(data,off::WeaponStringId,stringId) || !Pointer(stringId) ||
+            !Read(weapon,off::WeaponUpgradeLevel,level) ||
+            !Read(weapon,off::WeaponSlotId,slot)) return;
+        if (!Read(weapon,off::WeaponCooldownCache,cooldown) ||
+            !std::isfinite(cooldown) || cooldown<0 || cooldown>3600) cooldown=0;
+        std::string name;
+        bool terminated=false;
+        for (std::size_t j=0;j<off::WeaponNameBytes;++j) {
+            unsigned char ch=0;
+            if (!Read(stringId,j,ch)) return;
+            if (!ch) { terminated=true; break; }
+            if (ch<32 || ch>126) return;
+            name.push_back(static_cast<char>(ch));
+        }
+        if (!terminated || name.empty()) return;
+        weapons.push_back({std::move(name),level,slot,cooldown});
+    }
+    // Re-read the collection bounds to reject a mutating container.
+    Address beginAgain=0,endAgain=0;
+    if (!Read(system.object,off::WeaponBegin,beginAgain) ||
+        !Read(system.object,off::WeaponEnd,endAgain) ||
+        beginAgain!=begin || endAgain!=end) return;
+    if (!weapons.empty()) {
+        c.entity.weapons=std::move(weapons);
+        c.entity.weaponsValid=true;
+    }
 }
 void ReadRole(Address module, Candidate& c) {
     struct Entry { std::uint64_t type; Address component; };
@@ -341,8 +451,9 @@ void ReadRole(Address module, Candidate& c) {
         !ReadBlock(start,entries.data(),count*sizeof(Entry)))) return;
     unsigned mask=0;
     std::vector<SpeedSource> speedSources;
-    unsigned healthSources=0;
-    unsigned transmissions=0, reservoirs=0;
+    unsigned healthGeneric=0, healthRole=0;
+    SpeedSource healthGenericSource{}, healthRoleSource{};
+    unsigned transmissions=0, reservoirs=0, weaponSystems=0;
     for (unsigned i=0;i<count;++i) {
         const auto address=entries[i].component;
         Address vtable=0;
@@ -364,6 +475,52 @@ void ReadRole(Address module, Candidate& c) {
                 c.entity.nitro=ratio*100;
                 c.roleComponents.push_back({start+i*sizeof(Entry)+8,address,vtable});
             }
+            // PATCH 15.20: real NOS fields (static study; runtime validation
+            // pending). Defaults stay invalid when any gate fails.
+            float quantity=0,consumption=0,recharge=0;
+            unsigned state=0;
+            if (Read(address,off::NosQuantity,quantity) && quantity>=0 && quantity<1000 &&
+                Read(address,off::NosConsumption,consumption) && consumption>=0 && consumption<1000 &&
+                Read(address,off::NosRecharge,recharge) && recharge>=0 && recharge<1000 &&
+                Read(address,off::NosState,state)) {
+                c.entity.nitroQuantity=quantity;
+                c.entity.nitroConsumption=consumption;
+                c.entity.nitroRecharge=recharge;
+                c.entity.nitroState=state;
+                Address config=0;
+                if (Link(address,off::NosConfigLink,config) &&
+                    Type(config,module,off::NosConfigVtable)) {
+                    float capacity=0;
+                    if (Read(config,off::NosConfigCapacity,capacity) && capacity>0 && capacity<1000)
+                        c.entity.nitroCapacity=capacity;
+                }
+                c.entity.nitroRealValid=true;
+            }
+            Address buildup=0;
+            if (Link(address,off::NosBuildupLink,buildup) &&
+                Type(buildup,module,off::NosBuildupVtable)) {
+                std::array<float,7> buildupValues{};
+                if (Read(buildup,off::BuildupDrift,buildupValues[0]) &&
+                    Read(buildup,off::BuildupDraft,buildupValues[1]) &&
+                    Read(buildup,off::BuildupNearMiss,buildupValues[2]) &&
+                    Read(buildup,off::BuildupNearMissOncoming,buildupValues[3]) &&
+                    Read(buildup,off::BuildupCollisionDisable,buildupValues[4]) &&
+                    Read(buildup,off::BuildupHighSpeed,buildupValues[5]) &&
+                    Read(buildup,off::BuildupTakedown,buildupValues[6])) {
+                    bool finite=true;
+                    for (float value:buildupValues) if (!std::isfinite(value) || value<0 || value>1000) finite=false;
+                    if (finite) {
+                        c.entity.nitroBoostDrift=buildupValues[0];
+                        c.entity.nitroBoostDraft=buildupValues[1];
+                        c.entity.nitroBoostNearMiss=buildupValues[2];
+                        c.entity.nitroBoostNearMissOncoming=buildupValues[3];
+                        c.entity.nitroCollisionDisable=buildupValues[4];
+                        c.entity.nitroHighSpeedThreshold=buildupValues[5];
+                        c.entity.nitroBoostTakedown=buildupValues[6];
+                        c.entity.nitroBuildupValid=true;
+                    }
+                }
+            }
         }
         unsigned role=0;
         if (vtable==module+off::RacerComponentVtable) role=1;
@@ -373,15 +530,32 @@ void ReadRole(Address module, Candidate& c) {
         if (vtable==module+off::RaceVehicleComponentVtable || vtable==module+off::NosComponentVtable)
             speedSources.push_back({start+i*sizeof(Entry)+8,address,vtable});
         if (vtable==module+off::HealthComponentVtable) {
-            ++healthSources;
-            c.healthSource={start+i*sizeof(Entry)+8,address,vtable};
+            ++healthGeneric;
+            healthGenericSource={start+i*sizeof(Entry)+8,address,vtable};
+        }
+        // PATCH 15.20 revisada em 19/12: componentes de saúde por papel também
+        // expõem +0x20/+0x24 (seção 5 do estudo), mas o veículo de corrida tem
+        // o genérico E o do papel; contar os dois invalidava toda a fonte.
+        // Prefere o genérico validado em pista; papel só como fallback único.
+        else if (vtable==module+off::RacerComponentVtable ||
+                 vtable==module+off::CopComponentVtable ||
+                 vtable==module+off::TrafficComponentVtable) {
+            ++healthRole;
+            healthRoleSource={start+i*sizeof(Entry)+8,address,vtable};
+        }
+        if (c.entity.selected && vtable==module+off::WeaponSystemVtable) {
+            ++weaponSystems;
+            c.weaponSystem={start+i*sizeof(Entry)+8,address,vtable};
         }
     }
     // Multiple role families are ambiguous. Absence never implies traffic.
     if (mask==1) c.entity.role=VehicleRole::Racer;
     else if (mask==2) c.entity.role=VehicleRole::Police;
     else if (mask==4) c.entity.role=VehicleRole::Traffic;
-    if (healthSources!=1) c.healthSource={};
+    if (healthGeneric==1) c.healthSource=healthGenericSource;
+    else if (healthGeneric==0 && healthRole==1) c.healthSource=healthRoleSource;
+    else c.healthSource={};
+    if (weaponSystems!=1) c.weaponSystem={};
     if (transmissions!=1) { c.entity.rpm=-1; c.entity.gearCode=-1; }
     if (reservoirs!=1) c.entity.nitro=-1;
     for (const auto& source:speedSources) {
@@ -432,6 +606,7 @@ bool ReadEntity(Address module, const ManagerRoot& root, std::uint32_t slot,
     c.entity.identity = c.target;
     ReadRole(module,c);
     ReadModel(module,c);
+    ReadWeapons(module,c);
     // Revalidate ownership once after collection; moving transform bytes are
     // allowed to change and are not a lifetime/identity discriminator.
     return true;

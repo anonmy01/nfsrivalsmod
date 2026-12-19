@@ -205,6 +205,16 @@ inline void Hud(const esp::Entity* player,const esp::Snapshot* world,const ghost
             else sprintf_s(text,"Nitro   %.0f%%",run.nitro);
             line(text);
         }
+        // PATCH 15.20: buildup config (estudo estatico). O limiar de velocidade
+        // usa a mesma comparacao do jogo; os pesos por fonte sao configuracao.
+        if (player && player->nitroBuildupValid) {
+            const bool fast=player->speedKmhValid && player->speedKmh>=player->nitroHighSpeedThreshold;
+            sprintf_s(text,"Ganho de nitro   %s de %.0f km/h",fast?"acima":"abaixo",player->nitroHighSpeedThreshold);
+            line(text);
+            sprintf_s(text,"Fontes   drift %.2f   /   rasante %.2f   /   derrubada %.2f",
+                player->nitroBoostDrift,player->nitroBoostNearMiss,player->nitroBoostTakedown);
+            line(text);
+        }
     }
     if (hud::prefs.notices && now<until) line(toast.c_str());
     if (run.challenge!=arcade::Challenge::Off) {

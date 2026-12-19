@@ -76,8 +76,8 @@ static void TestRadar() {
     assert(trail.count==1);
     trail.Observe(8,{0,0,-100},100,1300);
     assert(trail.count==1);
-    assert(updates::Version("; RivalsMod 15.11\r\n")>updates::Installed());
-    assert(updates::Version("; RivalsMod 15.10\n")==updates::Installed());
+    assert(updates::Version("; RivalsMod 15.21\r\n")>updates::Installed());
+    assert(updates::Version("; RivalsMod 15.20\n")==updates::Installed());
     assert(updates::Version("; RivalsMod 13.2X\n")<0 && updates::Version("404")<0);
     puts("PASS adaptive zoom, smooth turning, approach, receding, stale, identity, teleport, versions");
     auto old=hud::Encode();

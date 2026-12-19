@@ -1,4 +1,4 @@
-# RivalsMod • 15.10
+# RivalsMod • 15.20
 
 Menu em português para **Need for Speed Rivals no Windows x64**. Ajuste o HUD, acompanhe os veículos pelo radar, registre voltas e encontre outros pilotos na rede local. O **LAN 4.0** traz um novo fantasma, reconexão durante a prova e um campeonato que continua entre partidas.
 
@@ -46,7 +46,7 @@ Use **Minha posição**, escolha o tipo de local e pressione **Salvar local**. O
 
 ## Sala LAN
 
-Atualize **todos os PCs para a 15.10** para trocar estradas. As salas da 14.60 são incompatíveis. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
+Atualize **todos os PCs para a 15.20** para trocar estradas. As salas da 14.60 são incompatíveis. Em uma rede privada de confiança, entre no mundo livre e abra **Insert → Sala LAN** com apelidos diferentes.
 
 | Quem | O que fazer |
 | --- | --- |

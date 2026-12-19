@@ -9,6 +9,7 @@
 #ifdef NFSMOD_ESP_LIVE
 #include "panels_esp.h"
 #include "../modules/esp_service.h"
+#include "../core/esp_offsets.h"
 #endif
 
 #include "../core/telemetry_catalog.h"
@@ -237,6 +238,62 @@ void DrawHome(const Snapshot* snapshot) {
     }
 }
 
+#ifdef NFSMOD_ESP_LIVE
+bool g_showMph=false;
+// PATCH 15.20: static-study fields (nfs14estudos). Everything here is read-only
+// and individually gated; pending values show as indisponivel instead of zero.
+void DrawSelectedDetails(const esp::Entity& selected,const esp::Snapshot& live) {
+    ImGui::Separator();
+    ImGui::TextDisabled("Campos 15.20 (estudo estático; confirmação em pista pendente)");
+    if (!selected.model.empty()) {
+        ImGui::Text("Modelo: %s",selected.model.c_str());
+        if (!selected.nameId.empty()) ImGui::TextDisabled("  NameId: %s",selected.nameId.c_str());
+    }
+    if (selected.speedKmhValid) {
+        ImGui::Text("Velocidade física: %.0f km/h%s",selected.speedKmh,g_showMph?"":" ");
+        if (g_showMph) {
+            const float mph=selected.speedKmh*esp::off::MphPerMs/3.6f;
+            ImGui::SameLine(); ImGui::Text("(%.0f mph)",mph);
+        }
+        ImGui::SameLine();
+        ImGui::Checkbox("mph",&g_showMph);
+    }
+    if (selected.nitroRealValid) {
+        if (selected.nitroCapacity>0)
+            ImGui::Text("Nitro real: %.2f / %.1f (%.0f%%)",selected.nitroQuantity,
+                selected.nitroCapacity,100.f*selected.nitroQuantity/selected.nitroCapacity);
+        else ImGui::Text("Nitro real: %.2f (capacidade N/D)",selected.nitroQuantity);
+        ImGui::TextDisabled("  consumo acum. %.2f | recarga acum. %.2f | estado %u | barra UI %.0f%%",
+            selected.nitroConsumption,selected.nitroRecharge,selected.nitroState,selected.nitro);
+    } else ImGui::TextDisabled("Nitro real: indisponível nesta amostra");
+    if (selected.nitroBuildupValid) {
+        ImGui::TextDisabled("  ganho por velocidade: limiar %.1f km/h%s",
+            selected.nitroHighSpeedThreshold,
+            selected.speedKmhValid && selected.speedKmh>=selected.nitroHighSpeedThreshold?" — acima":" — abaixo");
+        ImGui::TextDisabled("  drift %.2f | rascunho %.2f | rasante %.2f/%.2f | derrubada %.2f | colisão %.2f s",
+            selected.nitroBoostDrift,selected.nitroBoostDraft,selected.nitroBoostNearMiss,
+            selected.nitroBoostNearMissOncoming,selected.nitroBoostTakedown,selected.nitroCollisionDisable);
+    }
+    if (selected.healthCandidateValid)
+        ImGui::Text("Vida (instância): %.0f / %.0f",selected.healthCandidate,selected.healthMaximumCandidate);
+    if (selected.weaponsValid && !selected.weapons.empty()) {
+        if (ImGui::TreeNode("Poderes equipados")) {
+            for (const auto& weapon:selected.weapons) {
+                ImGui::BulletText("%s — nível %u, slot %u, recarga config %.2f s",
+                    weapon.name.c_str(),weapon.level,weapon.slot,weapon.cooldown);
+            }
+            ImGui::TreePop();
+            ImGui::TextDisabled("Recarga exibida é configuração por upgrade; contador vivo ainda não resolvido.");
+        }
+    } else ImGui::TextDisabled("Poderes equipados: indisponível nesta amostra");
+    if (live.cameraParamsValid) {
+        ImGui::TextDisabled("Câmera: FOV %.2f rad (%.1f°) | near %.1f | far %.1f | aspecto %.3f%s",
+            live.cameraFovRadians,live.cameraFovRadians*57.29578f,live.cameraNear,live.cameraFar,
+            live.cameraAspect,live.cameraRebuilt?" | VP reconstruída":"");
+    }
+}
+#endif
+
 void DrawVehiclePage(const Snapshot* snapshot) {
     ImGui::Text("Veículo e radar");
     ImGui::TextDisabled("F%d lista de proximidade | F%d diagnóstico | F%d desempenho",hud::prefs.shortcuts[1],hud::prefs.shortcuts[2],hud::prefs.shortcuts[3]);
@@ -254,6 +311,7 @@ void DrawVehiclePage(const Snapshot* snapshot) {
                 [](const auto& item){return item.selected;});
             if (selected!=live->entities.end()) {
                 ImGui::Text("Selecionado: %s",selected->model.empty()?"modelo N/D":selected->model.c_str());
+                DrawSelectedDetails(*selected,*live);
             } else ImGui::TextDisabled("Seleção validada; entidade selecionada não incluída nesta amostra.");
         } else ImGui::TextDisabled("Veículo selecionado ainda não validado.");
     } else ImGui::TextDisabled("Leitor de veículos aguardando amostra.");
