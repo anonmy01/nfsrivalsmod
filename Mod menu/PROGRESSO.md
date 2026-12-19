@@ -2,7 +2,7 @@
 
 **19 de dezembro de 2026 · Versão instalada 15.20 (revisada)** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
 
-**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. Pendente: validação em pista da 15.20 revisada e instalação no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
+**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
 
 1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
 2. **Mapa inteligente · 15.10 instalada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. **Validada em pista nos dois PCs pelo jogador em 17/12.**
@@ -16,7 +16,7 @@
 | 14.60 · LAN unificada | Substituída pela 15.00 | Backup local da DLL e do catálogo conferido |
 | 15.00 · LAN 4.0 | Substituída pela 15.10 | Conferir placa, manobras, reconexão e classificação em dois PCs |
 | 15.10 · Mapa inteligente | **Validada em pista nos dois PCs (17/12)** | Conferir custo de mapas grandes e conflito da tecla M em uso longo |
-| 15.20 · Telemetria avançada | **Instalada neste PC (19/12, revisada)** | Validar em pista os campos novos (ver seção 11); instalar no segundo PC |
+| 15.20 · Telemetria avançada | **Validada em pista (19/12); instalada e publicada** | Instalar no segundo PC |
 
 Uma caixa marcada indica que o recurso descrito existe na versão indicada. As caixas abertas com **Validar** ou **Parcial** registram o que falta comprovar ou completar. **Investigar** indica uma hipótese cuja viabilidade continua em aberto. As demais caixas abertas são propostas.
 
