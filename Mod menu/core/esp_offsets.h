@@ -69,4 +69,18 @@ inline constexpr std::uintptr_t ViewProjection=0x3D0, Dirty=0x90;
 // PATCH 15.20: view-block parameters (CinebotCamera study); diagnostics + rebuild input.
 inline constexpr std::uintptr_t ViewMode=0x60, ViewFovRadians=0x64, ViewNear=0x6C, ViewFar=0x70;
 inline constexpr std::uintptr_t ViewAspect=0x74, ViewObliqueFlag=0x88;
+// PATCH 15.30 fase D: campos vivos provados/correlacionados em 19/12 com o jogo
+// aberto (docs/FASE_D_ENTRADA_VIVA_20261219.md). Somente leitura; cada leitura
+// é gated e invalidável; semântica candidata até a prova por comando.
+inline constexpr std::uintptr_t NosUseIndicator=0x4C0, NosTorqueFactor=0x2F4;
+inline constexpr std::uintptr_t NosConfigTorqueBoost=0x38, NosConfigGripIncrease=0x3C;
+inline constexpr std::uintptr_t NosDataVtable=0x160B6A0, NosHealthLink=0x2D0;
+inline constexpr std::uintptr_t WeaponHoldAndRelease=0xA4;
+// Cadeia B/Q/H/R/K: B=[race+0x258|nos+0x2D8]; campos vivos amostrados.
+inline constexpr std::uintptr_t SpeedScalarMps=0x294, SpeedScalarMpsCopy=0x298;
+inline constexpr std::uintptr_t SpeedSignedMps=0x2A0, SpeedSignedMpsCopy=0x2D8;
+inline constexpr std::uintptr_t BrakeForceLong=0x2D4;
+inline constexpr std::uintptr_t InputSteerA=0x170, InputSteerB=0x198;
+inline constexpr std::uintptr_t InputBrake=0x184, InputAxis=0x1D4, InputAxisCopy=0x1E4;
+inline constexpr std::uintptr_t EngineRotation=0x1A0;
 }

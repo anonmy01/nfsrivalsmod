@@ -14,10 +14,13 @@
 
 #include "../core/telemetry_catalog.h"
 #include "../core/vehicle_session.h"
+#include "../core/vehicle_records.h"
+#include "../core/log.h"
 #include "../modules/telemetry_service.h"
 #include <imgui.h>
 #include <windows.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -208,9 +211,51 @@ void DrawVehicleSession() {
         DrawSessionMetric("Melhor 0-200",zeroToTwoHundred);
         DrawSessionMetric("Melhor 100-200",hundredToTwoHundred);
         DrawSessionMetric("Picos acel./freio",peaks);
+        if (g_vehicleSession.bestBrakingMetersValid)
+            sprintf_s(peaks,"%.1f m",g_vehicleSession.bestBrakingMeters);
+        else sprintf_s(peaks,"--");
+        ImGui::TableNextRow();
+        DrawSessionMetric("Frenagem 100-0",peaks);
         ImGui::EndTable();
     }
-    ImGui::TextWrapped("Estimativas pela velocidade do jogo. Trocar de carro zera a sessão.");
+    ImGui::TextWrapped("Estimativas pela velocidade do jogo. Trocar de carro zera a sessão. Frenagem 100-0: parada mais curta, descartadas paradas abaixo de 10 m (colisão).");
+
+    // PATCH 15.30: recordes por modelo, salvos junto dos arquivos do mod e
+    // mantidos entre sessões. A chave é o nome do modelo do jogo.
+    const char* model=nullptr;
+    if (const auto* snapshot=CurrentVehicleSnapshot(); snapshot && snapshot->selectionValidated && snapshot->managerIdentity)
+        for (const auto& entity:snapshot->entities)
+            if (entity.selected && !entity.model.empty()) { model=entity.model.c_str(); break; }
+    if (model) {
+        if (const auto* entry=Records().Find(model)) {
+            char saved[6][32];
+            if (entry->zeroToHundredMs) sprintf_s(saved[0],"%.2f s",entry->zeroToHundredMs/1000.0);
+            else sprintf_s(saved[0],"--");
+            if (entry->zeroToTwoHundredMs) sprintf_s(saved[1],"%.2f s",entry->zeroToTwoHundredMs/1000.0);
+            else sprintf_s(saved[1],"--");
+            if (entry->hundredToTwoHundredMs) sprintf_s(saved[2],"%.2f s",entry->hundredToTwoHundredMs/1000.0);
+            else sprintf_s(saved[2],"--");
+            if (entry->brakingCentimeters) sprintf_s(saved[3],"%.1f m",entry->brakingCentimeters/100.0);
+            else sprintf_s(saved[3],"--");
+            if (entry->topSpeedDeciKmh) sprintf_s(saved[4],"%.0f km/h",entry->topSpeedDeciKmh/10.0);
+            else sprintf_s(saved[4],"--");
+            ImGui::Separator();
+            ImGui::Text("Recordes salvos — %s",model);
+            if (ImGui::BeginTable("saved_vehicle_records",columns,ImGuiTableFlags_SizingStretchSame)) {
+                DrawSessionMetric("Melhor 0-100",saved[0]);
+                DrawSessionMetric("Melhor 0-200",saved[1]);
+                DrawSessionMetric("Melhor 100-200",saved[2]);
+                ImGui::TableNextRow();
+                DrawSessionMetric("Frenagem 100-0",saved[3]);
+                DrawSessionMetric("Velocidade máxima",saved[4]);
+                ImGui::EndTable();
+            }
+            if (ImGui::SmallButton("Apagar recordes deste modelo")) {
+                Records().Clear(model);
+                if (!SaveRecords()) log::Info("[esp-live] falha ao salvar recordes");
+            }
+        }
+    }
 }
 #endif
 
@@ -276,11 +321,38 @@ void DrawSelectedDetails(const esp::Entity& selected,const esp::Snapshot& live) 
     }
     if (selected.healthCandidateValid)
         ImGui::Text("Vida (instância): %.0f / %.0f",selected.healthCandidate,selected.healthMaximumCandidate);
+    else if (selected.healthAltValid)
+        ImGui::Text("Vida (fallback S+0x2D0): %.0f / %.0f",selected.healthAltCurrent,selected.healthAltMaximum);
+    // PATCH 15.30 fase D: campos vivos de 19/12 (docs/FASE_D_ENTRADA_VIVA).
+    ImGui::Separator();
+    ImGui::TextDisabled("Campos 15.30 (fase D; entrada viva ainda candidata)");
+    if (selected.nosUseValid)
+        ImGui::Text("Nitro em uso: %s",selected.nosUse?"SIM":"não");
+    else ImGui::TextDisabled("Nitro em uso: indisponível nesta amostra");
+    if (selected.nosTorqueFactorValid)
+        ImGui::TextDisabled("  fator de resultado: %.3f",selected.nosTorqueFactor);
+    if (selected.nosConfigExtraValid)
+        ImGui::TextDisabled("  ficha: torque x%.2f | aderência +%.2f | portão Data: %s",
+            selected.nosTorqueBoost,selected.nosGripIncrease,
+            selected.nosDataGateOk?"ok":"falhou");
+    if (selected.speedScalarValid)
+        ImGui::Text("Velocidade escalar: %.1f m/s (%.0f km/h)%s",
+            selected.speedScalarMps,selected.speedScalarMps*3.6f,
+            selected.speedSignedMps<-0.5f?" — ré":"");
+    if (selected.engineRotationValid)
+        ImGui::TextDisabled("  rotação do motor (cand.): %.0f",std::fabs(selected.engineRotation));
+    if (selected.brakeForceValid)
+        ImGui::TextDisabled("  força de frenagem: %.1f",selected.brakeForceLong);
+    if (selected.liveInputValid)
+        ImGui::Text("Entrada viva: direção %+.2f | freio %.2f | acelerador %+.2f",
+            selected.steerInput,selected.brakeInput,selected.throttleAxis);
+    else ImGui::TextDisabled("Entrada viva: indisponível nesta amostra");
     if (selected.weaponsValid && !selected.weapons.empty()) {
         if (ImGui::TreeNode("Poderes equipados")) {
             for (const auto& weapon:selected.weapons) {
-                ImGui::BulletText("%s — nível %u, slot %u, recarga config %.2f s",
-                    weapon.name.c_str(),weapon.level,weapon.slot,weapon.cooldown);
+                ImGui::BulletText("%s — nível %u, slot %u, recarga config %.2f s%s",
+                    weapon.name.c_str(),weapon.level,weapon.slot,weapon.cooldown,
+                    weapon.holdAndRelease?" | segurar e soltar":"");
             }
             ImGui::TreePop();
             ImGui::TextDisabled("Recarga exibida é configuração por upgrade; contador vivo ainda não resolvido.");

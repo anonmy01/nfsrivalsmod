@@ -312,6 +312,52 @@ struct Candidate {
     SpeedSource healthSource;
     SpeedSource weaponSystem;
 };
+// PATCH 15.30 fase D: campos vivos da cadeia B/Q/H/R/K já validada pelo mod
+// (docs/FASE_D_ENTRADA_VIVA_20261219.md). Reusa ObserveSpeedState para herdar
+// todos os portões (vtable B, getter, bits, kind). Somente leitura; qualquer
+// falha mantém os defaults inválidos. Semântica candidata até a prova por
+// comando do roteiro fase_d_verificacao.
+void ReadLivePhysics(Address module,Candidate& c) {
+    auto& e=c.entity;
+    SpeedState state;
+    if (!ObserveSpeedState(module,c.speedSource,state,
+        [](Address base,Address offset,auto& value) { return Read(base,offset,value); }))
+        return;
+    float steerA=0, steerB=0, brake=0, axis=0, axisCopy=0;
+    if (Read(state.r,off::InputSteerA,steerA) && Read(state.r,off::InputSteerB,steerB) &&
+        Read(state.r,off::InputBrake,brake) && Read(state.r,off::InputAxis,axis) &&
+        Read(state.r,off::InputAxisCopy,axisCopy) &&
+        std::isfinite(steerA) && std::isfinite(steerB) && std::isfinite(brake) &&
+        std::isfinite(axis) && std::isfinite(axisCopy) &&
+        std::fabs(steerA-steerB)<0.01f && std::fabs(axis-axisCopy)<0.01f &&
+        steerA>=-1.2f && steerA<=1.2f && brake>=-0.01f && brake<=1.2f &&
+        axis>=-1.2f && axis<=1.2f) {
+        e.steerInput=steerA;
+        e.brakeInput=brake;
+        e.throttleAxis=axis;
+        e.liveInputValid=true;
+    }
+    float rotation=0;
+    if (Read(state.r,off::EngineRotation,rotation) && std::isfinite(rotation) &&
+        std::fabs(rotation)<=20000) {
+        e.engineRotation=rotation;
+        e.engineRotationValid=true;
+    }
+    float scalar=0, signedSpeed=0, force=0;
+    if (Read(state.b,off::SpeedScalarMps,scalar) && Read(state.b,off::SpeedSignedMps,signedSpeed) &&
+        Read(state.b,off::BrakeForceLong,force) &&
+        std::isfinite(scalar) && std::isfinite(signedSpeed) && std::isfinite(force) &&
+        scalar>=0 && scalar<=200 && std::fabs(signedSpeed)<=200 && std::fabs(force)<=200) {
+        // Cruzamento com a velocidade física validada: só publica se coerente.
+        if (e.speedKmhValid && std::fabs(scalar*3.6f-e.speedKmh)<=0.15f*e.speedKmh+2.0f) {
+            e.speedScalarMps=scalar;
+            e.speedSignedMps=signedSpeed;
+            e.speedScalarValid=true;
+        }
+        e.brakeForceLong=force;
+        e.brakeForceValid=true;
+    }
+}
 void ReadHealthCandidate(Address module,Candidate& c) {
     c.entity.healthCandidateValid=false;
     const auto& source=c.healthSource;
@@ -417,6 +463,12 @@ void ReadWeapons(Address module,Candidate& c) {
             !Read(data,off::WeaponStringId,stringId) || !Pointer(stringId) ||
             !Read(weapon,off::WeaponUpgradeLevel,level) ||
             !Read(weapon,off::WeaponSlotId,slot)) return;
+        // PATCH 15.30: flag "segurar e soltar" do Data (consumidor 0x77AE10 no
+        // WORLD_NEXT); byte opcional — ausência não invalida a identidade.
+        bool holdRelease=false;
+        unsigned char holdByte=0;
+        if (Read(data,off::WeaponHoldAndRelease,holdByte))
+            holdRelease=holdByte!=0;
         if (!Read(weapon,off::WeaponCooldownCache,cooldown) ||
             !std::isfinite(cooldown) || cooldown<0 || cooldown>3600) cooldown=0;
         std::string name;
@@ -429,7 +481,7 @@ void ReadWeapons(Address module,Candidate& c) {
             name.push_back(static_cast<char>(ch));
         }
         if (!terminated || name.empty()) return;
-        weapons.push_back({std::move(name),level,slot,cooldown});
+        weapons.push_back({std::move(name),level,slot,cooldown,holdRelease!=0});
     }
     // Re-read the collection bounds to reject a mutating container.
     Address beginAgain=0,endAgain=0;
@@ -495,6 +547,51 @@ void ReadRole(Address module, Candidate& c) {
                         c.entity.nitroCapacity=capacity;
                 }
                 c.entity.nitroRealValid=true;
+            }
+            // PATCH 15.30 fase D: indicador de uso S+0x4C0 (1.542 observações
+            // sem divergência; revisto ao vivo em 19/12), fator S+0x2F4,
+            // portão Data S+0x10, extras escalares do config e fallback de
+            // saúde S+0x2D0. Tudo somente leitura e invalidável.
+            {
+                float use=0, factor=0;
+                if (Read(address,off::NosUseIndicator,use) && (use==0.0f || use==1.0f)) {
+                    c.entity.nosUse=use>0.5f;
+                    c.entity.nosUseValid=true;
+                }
+                if (Read(address,off::NosTorqueFactor,factor) && std::isfinite(factor) &&
+                    factor>0 && factor<=1000) {
+                    c.entity.nosTorqueFactor=factor;
+                    c.entity.nosTorqueFactorValid=true;
+                }
+                Address dataGate=0;
+                if (Link(address,off::NosDataLink,dataGate) &&
+                    Type(dataGate,module,off::NosDataVtable))
+                    c.entity.nosDataGateOk=true;
+                Address config2=0;
+                if (Link(address,off::NosConfigLink,config2) &&
+                    Type(config2,module,off::NosConfigVtable)) {
+                    float boost=0, grip=0;
+                    if (Read(config2,off::NosConfigTorqueBoost,boost) &&
+                        Read(config2,off::NosConfigGripIncrease,grip) &&
+                        std::isfinite(boost) && boost>=0 && boost<=10 &&
+                        std::isfinite(grip) && grip>=0 && grip<=10) {
+                        c.entity.nosTorqueBoost=boost;
+                        c.entity.nosGripIncrease=grip;
+                        c.entity.nosConfigExtraValid=true;
+                    }
+                }
+                Address healthAlt=0;
+                if (Link(address,off::NosHealthLink,healthAlt) &&
+                    Type(healthAlt,module,off::HealthComponentVtable)) {
+                    std::array<float,2> alt{};
+                    if (Read(healthAlt,off::HealthCurrent,alt) &&
+                        std::isfinite(alt[0]) && std::isfinite(alt[1]) &&
+                        alt[1]>0 && alt[0]>=0 && alt[0]<=alt[1]) {
+                        c.entity.healthAltCurrent=alt[0];
+                        c.entity.healthAltMaximum=alt[1];
+                        c.entity.healthAltValid=true;
+                    }
+                }
             }
             Address buildup=0;
             if (Link(address,off::NosBuildupLink,buildup) &&
@@ -607,6 +704,10 @@ bool ReadEntity(Address module, const ManagerRoot& root, std::uint32_t slot,
     ReadRole(module,c);
     ReadModel(module,c);
     ReadWeapons(module,c);
+    // PATCH 15.30: física viva da cadeia B/Q/H/R/K; exige fonte de velocidade
+    // validada para cruzar o escalar com o km/h físico.
+    if (c.entity.selected && c.entity.speedKmhValid && c.speedSource.object)
+        ReadLivePhysics(module,c);
     // Revalidate ownership once after collection; moving transform bytes are
     // allowed to change and are not a lifetime/identity discriminator.
     return true;

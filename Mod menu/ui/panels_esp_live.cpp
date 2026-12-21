@@ -7,6 +7,7 @@
 #include "../core/radar.h"
 #include "../core/vehicle_display_cache.h"
 #include "../core/vehicle_session.h"
+#include "../core/vehicle_records.h"
 #include "../core/log.h"
 #ifdef NFSMOD_LAN
 #include "../modules/lan_race.h"
@@ -566,6 +567,22 @@ esp::VehicleSessionTelemetry& VehicleSession() {
     static esp::VehicleSessionTelemetry session;
     return session;
 }
+// PATCH 15.30: persistent best results per vehicle model, stored beside the
+// career file. Loaded once on first use; Observe feeds the live session and
+// SaveRecords writes the whole table back with the same .bak recovery as the
+// other stores.
+esp::VehicleRecords& Records() {
+    static esp::VehicleRecords records;
+    static const bool loaded=[] {
+        hud::Store::Restore(hud::store.path+L".recordes",records);
+        return true;
+    }();
+    (void)loaded;
+    return records;
+}
+bool SaveRecords() {
+    return hud::Store::WriteBytes(hud::store.path+L".recordes",&Records(),sizeof(Records()));
+}
 const esp::Snapshot* CurrentVehicleSnapshot() {
     return latest.get();
 }
@@ -603,8 +620,27 @@ void UpdateEspToggle(bool focused, bool positionDemand, bool visible, bool allow
     if (focused && demand) {
         if (auto snapshot=esp::TrySnapshot()) latest=std::move(snapshot);
     } else latest.reset();
-    if (latest) VehicleSession().Update(*latest,GetTickCount64());
-    else VehicleSession().MarkUnavailable();
+    if (latest) {
+        VehicleSession().Update(*latest,GetTickCount64());
+        // PATCH 15.30: persist all-time bests for the selected model. The
+        // session already restricts itself to the validated selection; the
+        // write is throttled like the career save.
+        const esp::Entity* selectedVehicle=nullptr;
+        if (latest->selectionValidated && latest->managerIdentity)
+            for (const auto& entity:latest->entities)
+                if (entity.selected && !entity.model.empty()) { selectedVehicle=&entity; break; }
+        static bool recordsDirty=false;
+        static std::uint64_t recordsSaveAt=0;
+        if (selectedVehicle && Records().Observe(selectedVehicle->model.c_str(),VehicleSession()))
+            recordsDirty=true;
+        if (recordsDirty) {
+            const auto now=GetTickCount64();
+            if (now>=recordsSaveAt) {
+                recordsDirty=!SaveRecords();
+                recordsSaveAt=now+15000;
+            }
+        }
+    } else VehicleSession().MarkUnavailable();
 #ifdef NFSMOD_LAN
     static std::uint64_t measured=0;
     if (latest && latest->at!=measured) { measured=latest->at; hud::metrics[hud::Sensors].Add(latest->readMilliseconds); }

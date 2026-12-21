@@ -1,12 +1,12 @@
 # RivalsMod — progresso e próximos passos
 
-**19 de dezembro de 2026 · Versão instalada 15.20 (revisada)** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
+**21 de dezembro de 2026 · Versão instalada 15.30** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
 
-**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
+**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** A **15.30 · Campos vivos da Fase D** foi instalada em 19/12, validada em pista pelo jogador em 21/12 ("testei tudo") e publicada no GitHub no mesmo dia; decisão de manter a 15.30. Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
 
 1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
 2. **Mapa inteligente · 15.10 instalada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. **Validada em pista nos dois PCs pelo jogador em 17/12.**
-3. **Telemetria avançada · 15.20 (revisada) instalada (19/12)** — Validação de marcha, RPM e nitro, poderes equipados, HP por papel, nitro com números reais e diagnóstico de câmera (ver seção 11; a reconstrução de VP foi removida na revisão).
+3. **Telemetria avançada · 15.20 revisada (19/12) + 15.30 campos vivos (21/12)** — Validação de marcha, RPM e nitro, poderes equipados, HP por papel, nitro com números reais e diagnóstico de câmera (ver seção 11; a reconstrução de VP foi removida na revisão). A 15.30 acrescentou nitro em uso (`S+0x4C0`), ficha do config NOS, entrada viva, velocidade escalar, rotação, força de frenagem e fallback de saúde `S+0x2D0`. **Validada em pista pelo jogador em 21/12.**
 4. **Interface 4.0** — Reformular o menu, personalizar temas, editar o HUD por arraste e criar central de notificações e painel de diagnóstico e desempenho.
 
 | Etapa | Situação | Próxima evidência útil |
@@ -17,6 +17,7 @@
 | 15.00 · LAN 4.0 | Substituída pela 15.10 | Conferir placa, manobras, reconexão e classificação em dois PCs |
 | 15.10 · Mapa inteligente | **Validada em pista nos dois PCs (17/12)** | Conferir custo de mapas grandes e conflito da tecla M em uso longo |
 | 15.20 · Telemetria avançada | **Validada em pista (19/12); instalada e publicada** | Instalar no segundo PC |
+| 15.30 · Campos vivos da Fase D | **Validada em pista (21/12); instalada e publicada** | Instalar no segundo PC |
 
 Uma caixa marcada indica que o recurso descrito existe na versão indicada. As caixas abertas com **Validar** ou **Parcial** registram o que falta comprovar ou completar. **Investigar** indica uma hipótese cuja viabilidade continua em aberto. As demais caixas abertas são propostas.
 
@@ -215,7 +216,7 @@ Manter o HUD compacto e discreto. O jogador prefere evitar um velocímetro espor
 - [ ] Detectar dados antigos e recuperar módulos após falhas.
 - [ ] Limitar o tamanho dos logs e alternar arquivos automaticamente.
 - [ ] Ampliar os testes de recuperação de configurações e migração automática entre versões.
-- [ ] Salvar conquistas importantes imediatamente. O intervalo periódico atual pode deixar até 15 segundos sem gravação.
+- [x] Salvar conquistas importantes imediatamente. **Já implementado** — `club::Flush` recebe `force` no mesmo quadro em que surge mensagem de conquista (`season.message`) ou melhor tempo (`reward || best` em `ui/arcade_panel.h:145`), contornando o intervalo periódico de 15 s. Verificado em 19/12.
 - [ ] Oferecer diagnóstico avançado com gráficos e relatório ao encerrar o jogo.
 
 ## 10. Central de telemetria
@@ -230,7 +231,8 @@ Proposta de painel opcional. Os números abaixo são exemplos de apresentação 
 | Percurso | 12,7 km · 0–100 km/h em 3,21 s · 0–200 km/h em 8,65 s · 100–0 km/h em 32,4 m |
 
 - [x] **14.50** — Reunir os instrumentos em `Arcade → Telemetria`, com unidades, estimativas, indicação de indisponibilidade e HUD opcional.
-- [ ] Cronometrar 0–100 e 0–200 km/h, medir distância de frenagem de 100 a 0 km/h e salvar recordes por carro.
+- [x] Cronometrar 0–100, 0–200 e 100–200 km/h (sessão do veículo; já existia antes da 15.20).
+- [x] **Fase A da 15.30 (19/12)** — Frenagem 100→~0 no painel da sessão: integração começa no cruzamento exato dos 100 km/h e guarda a parada mais curta até ~3 km/h; reacelear, trocar de carro ou perder o sinal aborta a medição, e paradas abaixo de 10 m (típicas de colisão) são descartadas. Recordes por modelo persistidos em `%LOCALAPPDATA%\RivalsMod\interface.dat.recordes` (0-100, 0-200, 100-200, frenagem, velocidade máxima; chave é o nome do modelo, com recuperação `.bak` como os demais arquivos) e exibidos em "Recordes salvos" com botão para apagar os do modelo. Compilado e testado localmente; confirmação em pista pendente.
 
 ## 11. Telemetria avançada 15.20 (em andamento)
 

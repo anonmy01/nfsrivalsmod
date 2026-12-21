@@ -1,6 +1,8 @@
 #include "../core/vehicle_session.h"
+#include "../core/vehicle_records.h"
 #include <cassert>
 #include <cmath>
+#include <cstdio>
 #include <limits>
 
 using namespace nfsmod::esp;
@@ -99,6 +101,62 @@ int main() {
     Sample(session, snapshot, player, 5950, 30);
     assert(session.distanceKilometers == beforeLoss && !session.accelerationValid);
 
+    // PATCH 15.30: braking distance 100 -> ~stop. Analytic scenario: crossing
+    // 105→95 km/h then a constant 100 km/h per second deceleration with 100 ms
+    // samples down to 2 km/h. The exact integral is 13.98611 m.
+    Sample(session, snapshot, player, 6000, 40);
+    Sample(session, snapshot, player, 6100, 70);
+    Sample(session, snapshot, player, 6200, 105);
+    assert(!session.bestBrakingMetersValid);
+    for (unsigned step = 0; step <= 9; ++step)
+        Sample(session, snapshot, player, 6300 + 100 * step, 95.f - 10.f * step);
+    Sample(session, snapshot, player, 7300, 2);
+    assert(session.bestBrakingMetersValid);
+    assert(std::abs(session.bestBrakingMeters - 13.98611) < 0.01);
+
+    // Re-acceleration aborts the measurement and never replaces the best.
+    Sample(session, snapshot, player, 7400, 110);
+    Sample(session, snapshot, player, 7500, 96);
+    Sample(session, snapshot, player, 7600, 120);
+    assert(session.bestBrakingMetersValid);
+    assert(std::abs(session.bestBrakingMeters - 13.98611) < 0.01);
+
+    // A crash-style stop (105→50→2) lands below the 10 m floor and is discarded.
+    Sample(session, snapshot, player, 7700, 105);
+    Sample(session, snapshot, player, 7800, 50);
+    Sample(session, snapshot, player, 7900, 2);
+    assert(session.bestBrakingMetersValid);
+    assert(std::abs(session.bestBrakingMeters - 13.98611) < 0.01);
+
+    // PATCH 15.30: per-model records.
+    VehicleRecords records;
+    assert(records.Valid() && !records.Find("BRAKER"));
+    assert(records.Observe(nullptr, session) == false);
+    assert(records.Observe("", session) == false);
+    assert(records.Observe("BRAKER", session));  // creates the entry
+    const auto* entry = records.Find("BRAKER");
+    assert(entry);
+    assert(!entry->zeroToHundredMs && !entry->zeroToTwoHundredMs && !entry->hundredToTwoHundredMs);
+    assert(entry->brakingCentimeters == 1399);            // 13.98611 m
+    assert(entry->topSpeedDeciKmh == 1200);               // 120 km/h
+    assert(records.Valid());
+    assert(!records.Observe("BRAKER", session));          // nothing improved
+    assert(records.Find("BRAKER") == entry);
+    records.Clear("BRAKER");
+    assert(!records.Find("BRAKER"));
+    assert(records.Observe("BRAKER", session));           // fresh entry again
+    assert(records.Find("BRAKER"));
+    records.Clear("BRAKER");
+    char name[8];
+    for (unsigned index = 0; index < VehicleRecords::kCapacity; ++index) {
+        sprintf_s(name, "M%02u", index);
+        assert(records.Observe(name, session));
+    }
+    assert(!records.Observe("EXTRA", session));           // table full
+    records.version = 2;
+    assert(!records.Valid());
+
     session.Reset();
     assert(!session.speedValid && !session.maximumSpeedValid && !session.Armed());
+    assert(!session.bestBrakingMetersValid);
 }

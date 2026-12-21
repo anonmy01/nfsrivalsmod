@@ -52,11 +52,32 @@ struct Entity {
     float nitroHighSpeedThreshold = 0, nitroBoostDrift = 0, nitroBoostDraft = 0;
     float nitroBoostNearMiss = 0, nitroBoostNearMissOncoming = 0, nitroBoostTakedown = 0;
     float nitroCollisionDisable = 0;
+    // PATCH 15.30 fase D: campos vivos (docs/FASE_D_ENTRADA_VIVA_20261219.md).
+    // Defaults inválidos até a leitura gated passar; semântica candidata até a
+    // prova por comando do roteiro fase_d_verificacao.
+    bool nosUseValid = false;           // S+0x4C0 reproduziu S+0x2E0 ao vivo
+    bool nosUse = false;
+    bool nosTorqueFactorValid = false;  // S+0x2F4 multiplicador de resultado
+    float nosTorqueFactor = 0;
+    bool nosConfigExtraValid = false;   // config+0x38/+0x3C escalares ao vivo
+    float nosTorqueBoost = 0, nosGripIncrease = 0;
+    bool nosDataGateOk = false;         // S+0x10 vtable 0x160B6A0
+    bool healthAltValid = false;        // S+0x2D0 -> componente de saúde genérico
+    float healthAltCurrent = 0, healthAltMaximum = 0;
+    bool liveInputValid = false;        // R+0x170/0x198/0x184/0x1D4 (candidatos)
+    float steerInput = 0, brakeInput = 0, throttleAxis = 0;
+    bool speedScalarValid = false;      // B+0x294 (m/s), cruzada com speedKmh
+    float speedScalarMps = 0, speedSignedMps = 0;
+    bool engineRotationValid = false;   // R+0x1A0 (candidato a rotação do motor)
+    float engineRotation = 0;
+    bool brakeForceValid = false;       // B+0x2D4 força longitudinal de frenagem
+    float brakeForceLong = 0;
     std::string nameId;
     struct WeaponInfo {
         std::string name;
         unsigned level = 0, slot = 0;
         float cooldown = 0;
+        bool holdAndRelease = false;    // Data+0xA4 (WORLD_NEXT: consumidor 0x77AE10)
     };
     std::vector<WeaponInfo> weapons;
     bool weaponsValid = false;

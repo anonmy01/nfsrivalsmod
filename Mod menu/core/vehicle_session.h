@@ -15,6 +15,8 @@ public:
     bool bestHundredToTwoHundredValid = false;
     bool peakAccelerationValid = false;
     bool peakDecelerationValid = false;
+    bool bestBrakingMetersValid = false;
+    double bestBrakingMeters = 0;
     float speedKmh = 0;
     float maximumSpeedKmh = 0;
     double accelerationMetersPerSecondSquared = 0;
@@ -115,6 +117,7 @@ private:
         }
 
         if (running_ && continuous) RecordThresholds(previousSpeed, speedKmh, previousAt, entity.observedAt);
+        UpdateBraking(previousSpeed, speedKmh, previousAt, entity.observedAt, continuous);
         sampleAt_ = entity.observedAt;
         previousSpeedKmh_ = speedKmh;
     }
@@ -138,6 +141,8 @@ private:
     bool running_ = false;
     bool runHundredReached_ = false;
     bool runTwoHundredReached_ = false;
+    bool braking_ = false;
+    double brakingDistanceKm_ = 0;
 
     void BreakContinuity() {
         accelerationValid = false;
@@ -148,6 +153,36 @@ private:
         runHundredReached_ = false;
         runTwoHundredReached_ = false;
         runHundredAtMs_ = 0;
+        braking_ = false;
+    }
+
+    // PATCH 15.30: braking distance from 100 km/h to a practical stop (the same
+    // 3 km/h threshold used to arm a run). The integration starts exactly at the
+    // crossing sample — only the fraction of that sample after 100 km/h counts —
+    // and keeps the shortest complete stop. A re-acceleration or a discontinuity
+    // aborts the measurement; stops shorter than 10 m (about 4 g of average
+    // deceleration, typical of a crash instead of braking) are discarded.
+    void UpdateBraking(float previousSpeed, float speed, std::uint64_t previousAt,
+                       std::uint64_t at, bool continuous) {
+        if (!continuous) { braking_ = false; return; }
+        const double elapsedSeconds = static_cast<double>(at - previousAt) / 1000.0;
+        if (!braking_) {
+            if (previousSpeed >= 100 && speed < 100) {
+                const double fraction =
+                    speed < previousSpeed ? (previousSpeed - 100) / (previousSpeed - speed) : 0.0;
+                brakingDistanceKm_ = (previousSpeed + speed) * 0.5 * elapsedSeconds * fraction / 3600.0;
+                braking_ = true;
+            }
+            return;
+        }
+        if (speed > previousSpeed + 2 || speed > 100) { braking_ = false; return; }
+        brakingDistanceKm_ += (previousSpeed + speed) * 0.5 * elapsedSeconds / 3600.0;
+        if (speed <= kStoppedSpeedKmh) {
+            const double meters = brakingDistanceKm_ * 1000.0;
+            if (meters >= 10 && meters < 2000)
+                KeepBest(meters, bestBrakingMeters, bestBrakingMetersValid);
+            braking_ = false;
+        }
     }
 
     void UpdateAcceleration(float previousSpeed, float speed, double elapsedSeconds) {
