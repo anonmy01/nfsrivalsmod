@@ -208,3 +208,10 @@ Projeto independente de modificação para Need for Speed Rivals.
 [Voltar ao topo](#rivalsmod) · [Abrir guia de pista](Mod%20menu/GUIA_14.md)
 
 </div>
+
+## Futuro atual do projeto
+
+Confira o planejamento das próximas atualizações,
+novas funcionalidades e pesquisas do RivalsMod.
+
+[**Acompanhar o futuro do projeto →**](futuro.md)
