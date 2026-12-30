@@ -402,9 +402,10 @@ int main(int argc,char** argv) {
             ImGui::Render();
         }
     };
-    const float scale=1080.f*.95f/895.f;
+    const float scale=1920.f*.35f/803.f;
+    const float left=1920.f*.018f,top=1080.f*.15f;
     auto nav=[&](int index,Page expected) {
-        clickMenu(95*scale,(187+index*78)*scale);
+        clickMenu(left+95*scale,top+(183+index*78)*scale);
         assert(g_page==expected);
     };
     nav(0,Page::Home); nav(2,Page::Radar); nav(3,Page::Map);
@@ -412,9 +413,9 @@ int main(int argc,char** argv) {
     assert(!club::room.Open(true,123,0));
     club::room.grid.pilots[0].car.id=123;
     const bool beforeShare=club::shareRoads;
-    clickMenu(700*scale,650*scale);
+    clickMenu(left+700*scale,top+646*scale);
     assert(club::shareRoads!=beforeShare);
-    clickMenu(490*scale,779*scale);
+    clickMenu(left+490*scale,top+775*scale);
     assert(club::room.self.ready);
     club::shareRoads=beforeShare;
     club::room.Close();

@@ -202,11 +202,13 @@ void DrawOverlayWindow() {
     const bool docked=false;
 #endif
     if (docked) {
-        const float width=std::min(view->WorkSize.x,std::clamp(view->WorkSize.x*.48f,610.f,std::max(610.f,view->WorkSize.y*.95f)));
-        const float height=view->WorkSize.y*.95f;
-        menuScale=std::clamp(std::min(width/803.f,height/895.f),.68f,1.65f);
+        const float margin=view->WorkSize.x*.018f;
+        const float width=std::min(view->WorkSize.x-2*margin,
+            std::clamp(view->WorkSize.x*.35f,510.f,std::max(510.f,view->WorkSize.y*.70f)));
+        const float height=view->WorkSize.y*.70f;
+        menuScale=std::clamp(std::min(width/803.f,height/895.f),.61f,1.65f);
         const float u=menuScale;
-        ImGui::SetNextWindowPos({view->WorkPos.x,view->WorkPos.y+4*u});
+        ImGui::SetNextWindowPos({view->WorkPos.x+margin,view->WorkPos.y+(view->WorkSize.y-height)*.5f});
         ImGui::SetNextWindowSize({width,height});
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{0,0});
         ImGui::Begin("##RivalsDock",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoBackground|
@@ -214,7 +216,7 @@ void DrawOverlayWindow() {
         ImGui::PopStyleVar();
         auto* draw=ImGui::GetWindowDrawList();
         const auto p=ImGui::GetWindowPos();
-        draw->AddRectFilled(p,{p.x+width,p.y+height},IM_COL32(4,11,18,prefs.menuOpacity*235/100),40*u,ImDrawFlags_RoundRight);
+        draw->AddRectFilled(p,{p.x+width,p.y+height},IM_COL32(4,11,18,prefs.menuOpacity*235/100),24*u);
         draw->AddLine({p.x+39*u,p.y+111*u},{p.x+width-42*u,p.y+111*u},rule);
         for (int i=0;i<2;++i) {
             const float x=p.x+(49+19*i)*u,y=p.y+41*u;

@@ -89,7 +89,7 @@ inline void LobbyDrivers() {
             ImGui::SetTooltip("%s   /   %s\n%s",driver.name,driver.model,driver.ready?"Pronto":"Aguardando");
         r.rule(h); r.advance(h);
     }
-    if (count<3) title.advance((3-count)*74.f);
+    if (count<3 && title.u>.62f) title.advance((3-count)*74.f);
 }
 inline void RoadSwitch() {
     LobbyRow r;

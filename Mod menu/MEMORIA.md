@@ -4,6 +4,8 @@ Atualização em 21 de dezembro de 2026 (15.30 instalada em 19/12, validada em p
 
 ## Próxima retomada
 
+**30/12/2026 — Menu compacto instalado com o jogo fechado na 15.90 alfa.** Por solicitação do jogador, painel lateral centralizado verticalmente, com margem esquerda de 1,8%, altura de 70% e largura de referência de 35% (mínimo de 510 px quando há espaço). DLL instalada e ZIP conferidos, SHA-256 da DLL 2C71E9CEDE5D3AD476605520AE419D6D89DD4E687170E09F3926547D55EE8A51. Catálogo e HUD preservados. Backup da DLL e ZIP anteriores em backups/pre_menu_compacto_20261230_151155. Release, LAN local, sessão, velocidade, HUD, cliques nas abas, pronto, compartilhamento, mouse e F1 passaram. Prévia simulada 1280×720 em build/QA1590Menu/1280-lan.png. Sem novo log ou teste em pista. Falta retorno do jogador sobre o tamanho.
+
 **30/12/2026 — Menu lateral instalado na 15.90 alfa com o jogo fechado.** Mantida a versão de rede. DLL SHA-256 8137DC37A60676178202254D83F77A1ED7345D2B3E650306B69BA3B8AEE318F6 verificada na raiz. Catálogo inalterado. Backup da 15.90 anterior com DLL, catálogo e ZIP em backups/pre_menu_neon_20261230_150821. ZIP atualizado em build/LAN_1590. Insert abre na LAN. Início reúne Arcade e Dinheiro, Telemetria reúne veículo, desempenho e avançado. Radar, Mapa e Ajustes têm abas próprias. Em Ajustes há janela móvel opcional por sessão. O HUD na pista foi preservado.
 
 Release x64, velocidade, sessão, LAN em loopback, HUD DirectX, cliques nas seis abas, compartilhamento, pronto, mouse e F1 passaram. Prévia simulada em build/QA1590Menu/1280-lan.png. Aguardando validação do novo visual pelo jogador. Sem novos logs do jogo. Retorno anterior refere-se à 15.90 antes deste menu.
