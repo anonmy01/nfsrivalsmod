@@ -107,6 +107,9 @@ inline void Shortcuts() {
     ImGui::Checkbox("Notificações breves na pista",&prefs.notices);
 }
 inline void Appearance() {
+#ifdef NFSMOD_LAN
+    if (ImGui::Checkbox("Janela móvel nesta sessão",&floatingMenu)) resetMenu=true;
+#endif
     ImGui::Spacing();
     ImGui::AlignTextToFramePadding();
     Heading("Painéis do HUD",18);

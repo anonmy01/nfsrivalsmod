@@ -1,5 +1,6 @@
 #pragma once
 #include "arcade_panel.h"
+#include "lan_lobby.h"
 
 namespace nfsmod::ui::club {
 inline unsigned rewarded=0;
@@ -76,29 +77,40 @@ inline void RoomMenu(ghost::Options& options) {
     auto& grid=room.grid;
     static std::string addresses=lan::LocalAddresses();
     static char manual[16]{};
-    ImGui::TextColored(hud::prefs.accent,"LAN 15.90 ALFA    /    2 A 6 PILOTOS");
-    LanSettings();
-    ImGui::Checkbox("Compartilhar estradas na sala (sem favoritos)",&shareRoads);
-    if (!room.Active() || room.host) {
-        ImGui::TextWrapped("Seu IPv4   %s",addresses.empty()?"indisponível":addresses.c_str());
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Atualizar")) addresses=lan::LocalAddresses();
-    }
-    ImGui::Checkbox("Carro 3D na pista",&options.enabled);
-    ImGui::SameLine(); ImGui::TextDisabled("Projeção sem colisão");
-    if (ImGui::CollapsingHeader("Câmera e posição")) {
-        ImGui::TextWrapped("O radar e o mapa usam o mesmo ponto do fantasma. Sem câmera válida, use o radar ou ative a estimativa manual.");
-        ImGui::SliderFloat("Zoom da projeção",&options.zoom,.65f,1.55f,"%.2fx");
-        ImGui::Checkbox("Estimar pelo carro se faltar câmera (~)",&options.approximate);
-        if (options.approximate) {
-            ImGui::SliderFloat("Campo de visão",&options.fov,35.f,100.f,"%.0f graus");
-            ImGui::SliderFloat("Altura",&options.elevation,.5f,5.f,"%.1f m");
-            ImGui::SliderFloat("Inclinação",&options.tilt,-5.f,25.f,"%.1f graus");
+    const bool joined=room.Active() && (room.host || room.seen);
+    const float u=hud::menuScale;
+    LobbyTitle(joined);
+    auto settings=[&](){
+        LanSettings();
+        if (!room.Active() || room.host) {
+            ImGui::TextWrapped("Seu IPv4   %s",addresses.empty()?"indisponível":addresses.c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Atualizar")) addresses=lan::LocalAddresses();
         }
-        if (ImGui::SmallButton("Restaurar câmera")) options={};
+        ImGui::Checkbox("Carro 3D na pista",&options.enabled);
+        ImGui::SameLine(); ImGui::TextDisabled("Projeção sem colisão");
+        if (ImGui::CollapsingHeader("Câmera e posição")) {
+            ImGui::TextWrapped("O radar e o mapa usam o mesmo ponto do fantasma. Sem câmera válida, use o radar ou ative a estimativa manual.");
+            ImGui::SliderFloat("Zoom da projeção",&options.zoom,.65f,1.55f,"%.2fx");
+            ImGui::Checkbox("Estimar pelo carro se faltar câmera (~)",&options.approximate);
+            if (options.approximate) {
+                ImGui::SliderFloat("Campo de visão",&options.fov,35.f,100.f,"%.0f graus");
+                ImGui::SliderFloat("Altura",&options.elevation,.5f,5.f,"%.1f m");
+                ImGui::SliderFloat("Inclinação",&options.tilt,-5.f,25.f,"%.1f graus");
+            }
+            if (ImGui::SmallButton("Restaurar câmera")) options={};
+        }
+        LeagueMenu();
+        Races();
+    };
+    if (joined) {
+        LobbyDrivers();
+        RoadSwitch();
+        if (grid.phase==lan::Lobby) {
+            if (LobbyAction(room.self.ready?"Cancelar pronto":"Estou pronto",true)) room.self.ready^=1;
+        }
+        ImGui::Dummy({0,62*u});
     }
-    LeagueMenu();
-    Races();
     auto direct=[]() {
         ImGui::SetNextItemWidth(155);
         ImGui::InputTextWithHint("##ip","IPv4 do anfitrião",manual,sizeof(manual),ImGuiInputTextFlags_CharsDecimal);
@@ -117,7 +129,10 @@ inline void RoomMenu(ghost::Options& options) {
         }
     };
     if (!room.Active()) {
-        ImGui::TextWrapped("Use a mesma versão em uma rede de confiança. Um PC cria a sala. Os outros procuram a partida ou entram pelo IP. Para dirigir juntos, basta entrar.");
+        ImGui::PushFont(hud::regular,24*u);
+        ImGui::TextWrapped("Use a mesma versão nos dois PCs e conecte-se a uma rede privada.");
+        ImGui::PopFont();
+        ImGui::Dummy({0,8*u});
         ImGui::SetNextItemWidth(160);
         if (ImGui::InputText("Apelido da carreira",season.data.name,sizeof(season.data.name))) season.dirty=true;
         if (ImGui::IsItemDeactivatedAfterEdit()) Flush(GetTickCount64(),true);
@@ -128,13 +143,18 @@ inline void RoomMenu(ghost::Options& options) {
             rewarded=0;
             if (!roomError) hud::prefs.radar=true;
         };
-        if (ImGui::Button("Criar sala")) open(true);
-        ImGui::SameLine();
-        if (ImGui::Button("Procurar partida")) open(false);
+        ImGui::Dummy({0,10*u});
+        if (LobbyAction("Criar sala",false)) open(true);
+        ImGui::PushFont(hud::bold,23*u);
+        if (ImGui::Button("Procurar partida",{-1,57*u})) open(false);
+        ImGui::PopFont();
         if (!room.Active()) direct();
+        RoadSwitch();
+        settings();
         return;
     }
     if (ImGui::Button("Sair da sala")) { room.Close(); roomError=0; currentView=ghost::View::None; return; }
+    if (!joined) settings();
     if (!room.host && !room.address) {
         if (room.offer) {
             for (const auto& row:room.listings) if (row.ip) {
@@ -158,7 +178,7 @@ inline void RoomMenu(ghost::Options& options) {
     }
     ImGui::SameLine();
     ImGui::Text("%s   /   %s",modes[grid.mode],grid.phase==lan::Lobby?"Livre":grid.phase==lan::Running?"Em prova":"Resultado");
-    ImGui::Text("%u/%u pilotos   %s",grid.Count(),grid.mode==lan::Match?2:grid.capacity,grid.locked?"Fechada":"");
+    if (grid.locked) ImGui::TextDisabled("Sala fechada para novas entradas");
     if (room.host && grid.phase==lan::Lobby && ImGui::CollapsingHeader("Administrar sala")) {
         bool locked=grid.locked!=0;
         if (ImGui::Checkbox("Bloquear novas entradas",&locked)) grid.locked=locked;
@@ -185,7 +205,7 @@ inline void RoomMenu(ghost::Options& options) {
         const auto& left=grid.pilots[first]; const auto& right=grid.pilots[second];
         return left.score!=right.score?left.score>right.score:left.car.xp>right.car.xp;
     });
-    if (ImGui::BeginTable("campeonato",5,ImGuiTableFlags_RowBg|ImGuiTableFlags_SizingStretchProp)) {
+    if (ImGui::CollapsingHeader("Classificação e XP") && ImGui::BeginTable("campeonato",5,ImGuiTableFlags_RowBg|ImGuiTableFlags_SizingStretchProp)) {
         for (auto label:{"Piloto","Equipe","Estado","Pts","XP"}) ImGui::TableSetupColumn(label);
         ImGui::TableHeadersRow();
         for (unsigned index:order) {
@@ -222,8 +242,6 @@ inline void RoomMenu(ghost::Options& options) {
     if (grid.phase==lan::Lobby) {
         bool cop=room.self.police!=0;
         if (ImGui::Checkbox("Polícia",&cop)) { room.self.police=cop; room.self.ready=0; }
-        ImGui::SameLine();
-        if (ImGui::Button(room.self.ready?"Cancelar pronto":"Estou pronto")) room.self.ready^=1;
         if (room.host) {
             int mode=int(grid.mode);
             const auto oldMode=grid.mode;
@@ -251,6 +269,7 @@ inline void RoomMenu(ghost::Options& options) {
     } else if (room.host && ImGui::Button(grid.phase==lan::Results?"Próxima rodada":"Interromper prova")) {
         grid.Next(); room.self.ready=0;
     }
+    settings();
 }
 inline const lan::Point* NextGate() {
     const auto& grid=room.grid;

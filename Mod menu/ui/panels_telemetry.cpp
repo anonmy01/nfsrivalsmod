@@ -36,8 +36,12 @@ std::uint64_t g_copiedAction = 0;
 std::uint64_t g_reportedAction = 0;
 std::unordered_map<std::string, int> g_writeValues;
 char g_actionStatus[256] = "";
-enum class Page { Home, Performance, Money, Vehicle, Advanced, Lan, Appearance, Arcade };
-Page g_page=Page::Appearance;
+enum class Page { Home, Performance, Money, Vehicle, Advanced, Lan, Appearance, Arcade, Radar, Map };
+#ifdef NFSMOD_LAN
+Page g_page=Page::Lan;
+#else
+Page g_page=Page::Home;
+#endif
 
 const Field* FindField(const Snapshot& snapshot, const char* id, size_t* index = nullptr) {
     if (!snapshot.catalog) return nullptr;
@@ -272,11 +276,7 @@ void DrawHome(const Snapshot* snapshot) {
             ImGui::Text("Campos lidos: %u",static_cast<unsigned>(snapshot->catalog->fields.size()));
     }
     ImGui::Spacing();
-    ImGui::Text("Acesso rápido");
-    ImGui::BulletText("Desempenho: CPU, GPU, memória e sensores.");
-    ImGui::BulletText("Dinheiro: saldos e escrita controlada.");
-    ImGui::BulletText("Veículo: leitura de veículos, radar e opções.");
-    ImGui::BulletText("Avançado: candidatos, cadeias de ponteiros e diagnóstico.");
+    ImGui::TextWrapped("Abra Telemetria para consultar o veículo, o desempenho e os dados avançados.");
     if (g_actionStatus[0]) {
         ImGui::Separator();
         ImGui::TextWrapped("Última ação: %s",g_actionStatus);
@@ -389,7 +389,9 @@ void DrawVehiclePage(const Snapshot* snapshot) {
     } else ImGui::TextDisabled("Leitor de veículos aguardando amostra.");
     DrawVehicleSession();
     ImGui::Spacing();
+#ifndef NFSMOD_LAN
     nfsmod::ui::DrawEspControls();
+#endif
 #else
     ImGui::TextDisabled("Leitor de veículos indisponível nesta variante.");
 #endif
@@ -404,37 +406,53 @@ void DrawVehiclePage(const Snapshot* snapshot) {
 }
 
 void DrawNavigationItem(const char* label,Page page) {
-    const bool active=g_page==page;
-    const auto pos=ImGui::GetCursorScreenPos();
-    ImGui::PushID(label);
-    if (ImGui::Selectable("##section",active,0,ImVec2(0,31))) g_page=page;
-    ImGui::PopID();
-    auto* draw=ImGui::GetWindowDrawList();
-    const auto color=active?hud::Tint(hud::prefs.accent):ImGui::GetColorU32(ImGuiCol_Text);
-    auto at=[&](float horizontal,float vertical) {return ImVec2(pos.x+11+horizontal,pos.y+15+vertical);};
-    auto line=[&](float left,float top,float right,float bottom){draw->AddLine(at(left,top),at(right,bottom),color,1.6f);};
-    if (active) draw->AddRectFilled(at(-17,-12),at(-14,12),color,1.5f);
-    switch (page) {
-    case Page::Arcade:
-        line(-7,7,-7,-7); line(-7,-7,7,-3); line(7,-3,-7,1); break;
-    case Page::Vehicle:
-        draw->AddCircle(at(0,0),8,color,24,1.5f); draw->AddCircleFilled(at(0,0),2,color); line(0,0,5,-5); break;
-    case Page::Appearance:
-        for (float row=-5;row<=5;row+=5) {line(-7,row,7,row); draw->AddCircleFilled(at(row!=0?-3.f:3.f,row),2.5f,color);} break;
-    case Page::Lan:
-        line(-6,5,0,-5); line(0,-5,6,5); line(-6,5,6,5);
-        for (float col=-6;col<=6;col+=6) draw->AddCircleFilled(at(col,col!=0?5.f:-5.f),3,color);
-        break;
-    case Page::Home:
-        line(-8,0,0,-7); line(0,-7,8,0); line(-5,0,-5,6); line(-5,6,5,6); line(5,6,5,0); break;
-    case Page::Performance:
-        line(-7,2,-4,2); line(-4,2,-1,-6); line(-1,-6,3,6); line(3,6,5,0); line(5,0,8,0); break;
-    case Page::Money:
-        draw->AddRect(at(-8,-5),at(8,5),color,2); draw->AddCircle(at(0,0),3,color); break;
-    case Page::Advanced:
-        line(-7,-5,-2,0); line(-2,0,-7,5); line(0,5,7,5); break;
+    const float u=hud::menuScale;
+    const auto p=ImGui::GetCursorScreenPos();
+    const float w=ImGui::GetContentRegionAvail().x;
+    const bool active=page==g_page || (page==Page::Home && (g_page==Page::Money || g_page==Page::Arcade)) ||
+        (page==Page::Vehicle && (g_page==Page::Advanced || g_page==Page::Performance));
+    if (ImGui::InvisibleButton(label,{w,68*u})) g_page=page;
+    auto* d=ImGui::GetWindowDrawList();
+    if (active || ImGui::IsItemHovered()) {
+        const auto a=IM_COL32(26,232,207,active?65:31);
+        const auto b=IM_COL32(26,232,207,0);
+        d->AddRectFilledMultiColor(p,{p.x+w,p.y+68*u},a,b,b,a);
+        if (active) d->AddRectFilled(p,{p.x+6*u,p.y+68*u},hud::mint,4*u);
     }
-    draw->AddText(at(16,-ImGui::GetFontSize()*.5f),color,label);
+    auto pt=[&](float x,float y){return ImVec2(p.x+(40+x)*u,p.y+(34+y)*u);};
+    const ImU32 ink=IM_COL32(250,252,255,255);
+    auto line=[&](float x,float y,float a,float b){ d->AddLine(pt(x,y),pt(a,b),ink,2*u); };
+    auto ring=[&](float radius){d->AddCircle(pt(0,0),radius*u,ink,32,2*u);};
+    switch(page) {
+    case Page::Home:
+        line(-14,-1,0,-14); line(0,-14,14,-1); line(-10,-5,-10,12); line(-10,12,-3,12);
+        line(-3,12,-3,3); line(-3,3,3,3); line(3,3,3,12); line(3,12,10,12); line(10,12,10,-5); break;
+    case Page::Lan:
+        d->AddRect(pt(-5,-14),pt(5,-6),ink,1,2*u); line(0,-6,0,0); line(-10,0,10,0);
+        for (float x:{-10.f,0.f,10.f}) {line(x,0,x,6); d->AddRect(pt(x-3,6),pt(x+3,13),ink,1,2*u);} break;
+    case Page::Map:
+        for(int i=0;i<4;++i) line(-14.f+9*i,i%2?-13.f:-8.f,-14.f+9*i,i%2?8.f:13.f);
+        for(float h:{-8.f,13.f}) {line(-14,h,-5,h-5); line(-5,h-5,4,h); line(4,h,13,h-5);} break;
+    case Page::Vehicle:
+        line(-16,1,-9,1); line(-9,1,-4,-13); line(-4,-13,4,13); line(4,13,9,0); line(9,0,16,0); break;
+    case Page::Radar:
+        for(float radius:{8.f,14.f}) {
+            d->PathArcTo(pt(0,0),radius*u,1.94f,7.48f,32);
+            d->PathStroke(ink,2*u);
+        }
+        d->AddCircleFilled(pt(0,0),2.5f*u,ink); break;
+    case Page::Appearance:
+        ring(5);
+        for(int i=0;i<32;++i) {
+            const float r=(i%4==1 || i%4==2)?15.f:11.5f;
+            d->PathLineTo(pt(r*std::cos(i*.19635f),r*std::sin(i*.19635f)));
+        }
+        d->PathStroke(ink,2*u,ImDrawFlags_Closed); break;
+    default: break;
+    }
+    ImGui::PushFont(hud::regular,28*u);
+    d->AddText(pt(41,-15),ink,label);
+    ImGui::PopFont();
 }
 
 void DrawMoney(const Snapshot& snapshot) {
@@ -583,44 +601,68 @@ void DrawTelemetryPanel() {
         g_copiedAction = g_lastSnapshot->actionSequence;
         sprintf_s(g_actionStatus, "%s", "Amostra copiada para a área de transferência");
     }
-    const float contentHeight=(std::max)(100.f,ImGui::GetContentRegionAvail().y-40.f);
-    ImGui::BeginChild("telemetry_navigation",ImVec2(190,contentHeight),ImGuiChildFlags_AlwaysUseWindowPadding);
-    ImGui::TextColored(hud::prefs.accent,"RIVALS   /   CLUBE");
-    ImGui::Separator();
-    DrawNavigationItem("Interface",Page::Appearance);
-    DrawNavigationItem("Veículo e radar",Page::Vehicle);
-    ImGui::Spacing();
-    ImGui::TextDisabled("JOGO");
-    DrawNavigationItem("Visão geral",Page::Home);
-#ifdef NFSMOD_HARDWARE_HUD
-    DrawNavigationItem("Desempenho",Page::Performance);
-#endif
-    DrawNavigationItem("Dinheiro",Page::Money);
+    const float u=hud::menuScale;
+    const float height=std::max(100.f,ImGui::GetContentRegionAvail().y-26*u);
+    const float rail=220*u;
+    const auto pos=ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddLine({pos.x+rail,pos.y},{pos.x+rail,pos.y+height},hud::rule);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg,IM_COL32(0,0,0,0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{14*u,6*u});
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,{0,height<470*u?3*u:10*u});
+    ImGui::BeginChild("telemetry_navigation",{rail,height},ImGuiChildFlags_AlwaysUseWindowPadding);
+    DrawNavigationItem("Início",Page::Home);
 #ifdef NFSMOD_LAN
-    DrawNavigationItem("Arcade",Page::Arcade);
-    DrawNavigationItem("Sala LAN",Page::Lan);
+    DrawNavigationItem("LAN",Page::Lan);
+    DrawNavigationItem("Radar",Page::Radar);
+    DrawNavigationItem("Mapa",Page::Map);
 #endif
-    DrawNavigationItem("Avançado",Page::Advanced);
-    ImGui::Spacing();
+    DrawNavigationItem("Telemetria",Page::Vehicle);
+    DrawNavigationItem("Ajustes",Page::Appearance);
 #ifdef NFSMOD_LAN
     if (hud::prefs.updates && updates::result.load()==0) updates::Start();
     const int available=updates::result.load();
     if (available>updates::Installed()) ImGui::TextColored(hud::prefs.accent,"Nova versão %d.%d",available/1000,available%1000);
 #endif
-#ifdef NFSMOD_VERSAO_STR
-    ImGui::TextDisabled(NFSMOD_VERSAO_STR);
-#endif
     ImGui::EndChild();
-    ImGui::SameLine();
+    ImGui::PopStyleVar(2);
+    ImGui::SameLine(0,0);
     ImGui::PushID(int(g_page));
-    ImGui::BeginChild("telemetry_content",ImVec2(0,contentHeight),ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{40*u,2*u});
+    ImGui::BeginChild("telemetry_content",{0,height},ImGuiChildFlags_AlwaysUseWindowPadding,ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
     static Page previous=g_page;
     static double changed=-1;
     if (previous!=g_page) {previous=g_page;changed=ImGui::GetTime();}
     const float fade=std::clamp(float((ImGui::GetTime()-changed)/.16),0.f,1.f);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha,.65f+.35f*fade);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY()+6*(1-fade));
+    if (g_page!=Page::Lan) {
+        const char* title=g_page==Page::Home?"Início":g_page==Page::Radar?"Radar":g_page==Page::Map?"Mapa":
+            g_page==Page::Appearance?"Ajustes":g_page==Page::Arcade?"Arcade":g_page==Page::Money?"Dinheiro":
+            g_page==Page::Advanced?"Avançado":g_page==Page::Performance?"Desempenho":"Telemetria";
+        ImGui::PushFont(hud::regular,54*u);
+        ImGui::TextUnformatted(title);
+        ImGui::PopFont();
+        if (g_page==Page::Home || g_page==Page::Arcade || g_page==Page::Money) {
+            if (ImGui::Button("Resumo")) g_page=Page::Home;
+#ifdef NFSMOD_LAN
+            ImGui::SameLine(); if (ImGui::Button("Arcade")) g_page=Page::Arcade;
+#endif
+            ImGui::SameLine(); if (ImGui::Button("Dinheiro")) g_page=Page::Money;
+        } else if (g_page==Page::Vehicle || g_page==Page::Performance || g_page==Page::Advanced) {
+            if (ImGui::Button("Veículo")) g_page=Page::Vehicle;
+#ifdef NFSMOD_HARDWARE_HUD
+            ImGui::SameLine(); if (ImGui::Button("Desempenho")) g_page=Page::Performance;
+#endif
+            ImGui::SameLine(); if (ImGui::Button("Avançado")) g_page=Page::Advanced;
+        }
+    }
     switch(g_page) {
+#ifdef NFSMOD_LAN
+    case Page::Radar: DrawEspControls(); break;
+    case Page::Map: DrawMapControls(); break;
+#endif
     case Page::Appearance:
         if (ImGui::BeginTabBar("interface_tabs",ImGuiTabBarFlags_FittingPolicyScroll)) {
             if (ImGui::BeginTabItem("Aparência")) {hud::Appearance(); ImGui::EndTabItem();}

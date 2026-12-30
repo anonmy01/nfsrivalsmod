@@ -171,7 +171,18 @@ int main(int argc,char** argv) {
             club::loaded=true;
             club::run.Sample(player,false,20261214);
         }
-        if (pass==12) g_page=Page::Lan;
+        if (pass==12) {
+            g_page=Page::Lan;
+            assert(!club::room.Open(true,1,0));
+            auto& lobby=club::room.grid;
+            lobby.pilots[0].car.id=1;
+            lobby.pilots[1].car.id=2;
+            strcpy_s(lobby.pilots[0].car.name,"Lucas");
+            strcpy_s(lobby.pilots[1].car.name,"Rafa");
+            lobby.pilots[1].car.live=1;
+            club::room.quality[1].ping=12;
+            club::room.quality[1].answered=GetTickCount64();
+        }
         const auto drawDuel=[&]() {
             lan::Grid grid;
             grid.mode=lan::Match;
@@ -374,8 +385,40 @@ int main(int argc,char** argv) {
         fclose(output);
         context->Unmap(staging,0);
         staging->Release(); view->Release(); target->Release();
+        if (pass==12) club::room.Close();
     }
     ImGui::GetIO().DisplaySize={1920,1080};
+    // Exercise the dock with actual ImGui clicks, independent of network traffic.
+    hud::editing=false;
+    hud::floatingMenu=false;
+    auto clickMenu=[](float x,float y) {
+        auto& io=ImGui::GetIO();
+        for (int frame=0;frame<5;++frame) {
+            io.AddMousePosEvent(x,y);
+            io.AddMouseButtonEvent(0,frame==2);
+            ImGui_ImplDX11_NewFrame();
+            ImGui::NewFrame();
+            overlay::DrawOverlayWindow();
+            ImGui::Render();
+        }
+    };
+    const float scale=1080.f*.95f/895.f;
+    auto nav=[&](int index,Page expected) {
+        clickMenu(95*scale,(187+index*78)*scale);
+        assert(g_page==expected);
+    };
+    nav(0,Page::Home); nav(2,Page::Radar); nav(3,Page::Map);
+    nav(4,Page::Vehicle); nav(5,Page::Appearance); nav(1,Page::Lan);
+    assert(!club::room.Open(true,123,0));
+    club::room.grid.pilots[0].car.id=123;
+    const bool beforeShare=club::shareRoads;
+    clickMenu(700*scale,650*scale);
+    assert(club::shareRoads!=beforeShare);
+    clickMenu(490*scale,779*scale);
+    assert(club::room.self.ready);
+    club::shareRoads=beforeShare;
+    club::room.Close();
+    puts("PASS dock navigation, sharing switch and ready button");
     auto move=[](float horizontal,float vertical,bool pressed) {
         auto& io=ImGui::GetIO();
         io.AddMousePosEvent(horizontal,vertical);

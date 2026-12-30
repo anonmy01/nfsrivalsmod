@@ -2,6 +2,10 @@
 
 Esta é a LAN própria do RivalsMod. O mod não abre o EA App nem troca a autenticação do jogo. O jogo precisa iniciar normalmente por conta própria. O carro mostrado é uma projeção 3D genérica. Ele pode aparecer através do cenário e não tem colisão ou dano.
 
+## Menu lateral
+
+Pressione Insert. A primeira seção é LAN. Role a sala para encontrar a saída, as provas e as opções de rede. Início dá acesso a Arcade e Dinheiro. Telemetria reúne veículo, desempenho e dados avançados. Radar, Mapa e Ajustes têm abas próprias. Em Ajustes, ative a janela móvel para reposicionar o painel durante a sessão.
+
 ## Teste em dois PCs
 
 1. Com o jogo fechado, guarde a DLL e o catálogo anteriores. Extraia RivalsMod-15.90-alpha.zip na raiz de cada jogo, mantendo a pasta Mod menu. Não misture com 15.30 na mesma sala. A DLL fica junto de NFS14.exe.

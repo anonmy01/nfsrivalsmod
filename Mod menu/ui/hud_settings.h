@@ -41,7 +41,11 @@ struct Preferences {
 };
 inline Preferences prefs;
 inline bool editing=false, resetMenu=false;
-inline ImFont *regular=nullptr,*bold=nullptr;
+inline ImFont *regular=nullptr,*bold=nullptr,*wordmark=nullptr;
+inline bool floatingMenu=false,closeMenu=false;
+inline float menuScale=1.f;
+inline constexpr ImU32 mint=IM_COL32(20,241,204,255);
+inline constexpr ImU32 rule=IM_COL32(157,185,204,123);
 inline void LoadFonts() {
     auto* fonts=ImGui::GetIO().Fonts;
     fonts->AddFontDefault();
@@ -55,6 +59,7 @@ inline void LoadFonts() {
     };
     regular=load("segoeui.ttf");
     bold=load("seguisb.ttf");
+    wordmark=load("arialbi.ttf");
 }
 inline ImU32 Tint(const ImVec4& color,float alpha=1) {
     return ImGui::ColorConvertFloat4ToU32({color.x,color.y,color.z,alpha});

@@ -11,6 +11,7 @@
 #include "../core/log.h"
 #ifdef NFSMOD_LAN
 #include "../modules/lan_race.h"
+#include "hud_editor.h"
 #include "lan_ghost.h"
 #include "arcade_panel.h"
 #include "grid_panel.h"
@@ -524,6 +525,15 @@ void DrawRadarAndSelected(bool fresh,std::uint64_t now=GetTickCount64()) {
 #ifdef NFSMOD_LAN
 bool LanActive() { return club::room.Active(); }
 void DrawArcade() { club::Panel(); }
+void DrawMapControls() {
+    ImGui::Text("%zu trechos    ·    %zu locais",club::atlas.edges.size(),club::atlas.places.size());
+    if (hud::Primary("Abrir mapa   [M]",-1)) { club::mapOpen=true; hud::closeMenu=true; }
+    ImGui::Checkbox("Traçado, desnível e risco de colisão",&club::guidance);
+    if (club::run.live && ImGui::Button("Marcar posição atual")) club::Navigate(club::run.previous);
+    if (club::marked && ImGui::Button("Remover destino")) club::ClearRoute();
+    ImGui::Separator();
+    club::RouteEditor(club::season.data.course);
+}
 void DrawLanControls() { club::RoomMenu(ghostOptions); }
 #endif
 void DrawEspControls() {

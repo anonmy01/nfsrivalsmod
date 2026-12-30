@@ -196,51 +196,86 @@ void DrawOverlayWindow() {
     Theme theme;
     if (editing) {Editor(); return;}
     const auto* view=ImGui::GetMainViewport();
-    const ImVec2 limit(std::max(1.f,view->WorkSize.x-16),std::max(1.f,view->WorkSize.y-16));
-    const ImVec2 size(std::min(limit.x,prefs.menuWidth),std::min(limit.y,prefs.menuHeight));
-    const ImVec2 start(view->WorkPos.x+8,view->WorkPos.y+8);
-    static ImVec2 previousSize{};
-    const bool resize=previousSize.x!=limit.x || previousSize.y!=limit.y || resetMenu;
-    previousSize=limit;
-    resetMenu=false;
-    const auto condition=resize?ImGuiCond_Always:ImGuiCond_Appearing;
-    ImGui::SetNextWindowPos({start.x+(limit.x-size.x)*prefs.menuX,start.y+(limit.y-size.y)*prefs.menuY},condition);
-    ImGui::SetNextWindowSize(size,condition);
-    ImGui::SetNextWindowSizeConstraints({std::min(610.f,limit.x),std::min(390.f,limit.y)},limit);
-    ImGui::Begin("NFS Rivals Mod",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
-    const auto window=ImGui::GetWindowSize(),pos=ImGui::GetWindowPos();
-    const float horizontal=std::max(0.f,limit.x-window.x),vertical=std::max(0.f,limit.y-window.y);
-    const ImVec2 offset(std::clamp(pos.x-start.x,0.f,horizontal),std::clamp(pos.y-start.y,0.f,vertical));
-    if (horizontal>0) prefs.menuX=offset.x/horizontal;
-    if (vertical>0) prefs.menuY=offset.y/vertical;
-    if (window.x<limit.x || prefs.menuWidth<limit.x) prefs.menuWidth=window.x;
-    if (window.y<limit.y || prefs.menuHeight<limit.y) prefs.menuHeight=window.y;
-    if (!ImGui::IsMouseDown(0) && (pos.x!=start.x+offset.x || pos.y!=start.y+offset.y))
-        ImGui::SetWindowPos({start.x+offset.x,start.y+offset.y});
-    auto* draw=ImGui::GetWindowDrawList();
-    const auto title=ImGui::GetCursorScreenPos();
-    for (int stripe=0;stripe<3;++stripe) {
-        float left=title.x+stripe*9;
-        draw->AddQuadFilled({left,title.y+24},{left+7,title.y+4},{left+13,title.y+4},{left+6,title.y+24},Tint(prefs.accent,1-stripe*.25f));
+#ifdef NFSMOD_LAN
+    const bool docked=!floatingMenu;
+#else
+    const bool docked=false;
+#endif
+    if (docked) {
+        const float width=std::min(view->WorkSize.x,std::clamp(view->WorkSize.x*.48f,610.f,std::max(610.f,view->WorkSize.y*.95f)));
+        const float height=view->WorkSize.y*.95f;
+        menuScale=std::clamp(std::min(width/803.f,height/895.f),.68f,1.65f);
+        const float u=menuScale;
+        ImGui::SetNextWindowPos({view->WorkPos.x,view->WorkPos.y+4*u});
+        ImGui::SetNextWindowSize({width,height});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{0,0});
+        ImGui::Begin("##RivalsDock",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoBackground|
+            ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PopStyleVar();
+        auto* draw=ImGui::GetWindowDrawList();
+        const auto p=ImGui::GetWindowPos();
+        draw->AddRectFilled(p,{p.x+width,p.y+height},IM_COL32(4,11,18,prefs.menuOpacity*235/100),40*u,ImDrawFlags_RoundRight);
+        draw->AddLine({p.x+39*u,p.y+111*u},{p.x+width-42*u,p.y+111*u},rule);
+        for (int i=0;i<2;++i) {
+            const float x=p.x+(49+19*i)*u,y=p.y+41*u;
+            draw->AddQuadFilled({x,y+33*u},{x+19*u,y},{x+31*u,y},{x+12*u,y+33*u},mint);
+        }
+        const int first=draw->VtxBuffer.Size;
+        draw->AddText(wordmark?wordmark:ImGui::GetFont(),29*u,{p.x+110*u,p.y+36*u},IM_COL32_WHITE,"RIVALSMOD");
+        for (int i=first;i<draw->VtxBuffer.Size;++i) {
+            float& x=draw->VtxBuffer[i].pos.x;
+            x+=(x-p.x-110*u)*.34f;
+        }
+        draw->AddText(regular?regular:ImGui::GetFont(),26*u,{p.x+110*u,p.y+67*u},IM_COL32(210,220,229,255),"15.90");
+        ImGui::SetCursorPos({width-89*u,31*u});
+        ImGui::PushStyleColor(ImGuiCol_Button,IM_COL32(0,0,0,0));
+        ImGui::PushStyleColor(ImGuiCol_Text,IM_COL32(0,0,0,0));
+        if (ImGui::Button("Fechar",{48*u,48*u})) g_show=false;
+        ImGui::PopStyleColor(2);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Fechar  [Insert]");
+        const ImVec2 c{p.x+width-65*u,p.y+55*u};
+        for (float sign:{-1.f,1.f}) draw->AddLine({c.x-9*u,c.y+sign*9*u},{c.x+9*u,c.y-sign*9*u},IM_COL32(199,216,228,210),1.9f*u);
+        if (store.failed || store.saved!=store.pending) {
+            ImGui::SetCursorPos({width-252*u,44*u});
+            ImGui::TextDisabled("%s",store.failed?"Erro ao salvar":"Salvando...");
+        }
+#ifdef NFSMOD_TELEMETRY
+        ImGui::SetCursorPos({0,143*u});
+#endif
+    } else {
+        menuScale=.78f;
+        const ImVec2 limit(std::max(1.f,view->WorkSize.x-16),std::max(1.f,view->WorkSize.y-16));
+        const ImVec2 size(std::min(limit.x,prefs.menuWidth),std::min(limit.y,prefs.menuHeight));
+        const ImVec2 start(view->WorkPos.x+8,view->WorkPos.y+8);
+        static ImVec2 previousSize{};
+        const bool resize=previousSize.x!=limit.x || previousSize.y!=limit.y || resetMenu;
+        previousSize=limit;
+        resetMenu=false;
+        const auto condition=resize?ImGuiCond_Always:ImGuiCond_Appearing;
+        ImGui::SetNextWindowPos({start.x+(limit.x-size.x)*prefs.menuX,start.y+(limit.y-size.y)*prefs.menuY},condition);
+        ImGui::SetNextWindowSize(size,condition);
+        ImGui::SetNextWindowSizeConstraints({std::min(610.f,limit.x),std::min(390.f,limit.y)},limit);
+        ImGui::Begin("NFS Rivals Mod",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
+        const auto window=ImGui::GetWindowSize(),pos=ImGui::GetWindowPos();
+        const float horizontal=std::max(0.f,limit.x-window.x),vertical=std::max(0.f,limit.y-window.y);
+        const ImVec2 offset(std::clamp(pos.x-start.x,0.f,horizontal),std::clamp(pos.y-start.y,0.f,vertical));
+        if (horizontal>0) prefs.menuX=offset.x/horizontal;
+        if (vertical>0) prefs.menuY=offset.y/vertical;
+        if (window.x<limit.x || prefs.menuWidth<limit.x) prefs.menuWidth=window.x;
+        if (window.y<limit.y || prefs.menuHeight<limit.y) prefs.menuHeight=window.y;
+        if (!ImGui::IsMouseDown(0) && (pos.x!=start.x+offset.x || pos.y!=start.y+offset.y))
+            ImGui::SetWindowPos({start.x+offset.x,start.y+offset.y});
+        Heading("RIVALSMOD",23);
+        ImGui::SameLine(ImGui::GetWindowWidth()-114);
+        if (ImGui::Button("Fechar",{94,30})) g_show=false;
+        ImGui::Separator();
     }
-    ImGui::SetCursorPosX(64);
-    Heading("RIVALS",23);
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("/   Central do piloto");
-    ImGui::SameLine(window.x-114);
-    if (ImGui::Button("Fechar",{94,30})) g_show=false;
-    ImGui::Separator();
 #ifdef NFSMOD_TELEMETRY
     ui::DrawTelemetryPanel();
 #elif defined(NFSMOD_B2)
     ui::DrawDinheiroPanel();
 #endif
-    ImGui::Separator();
-    ImGui::TextDisabled("Insert   Fechar      F%d   Ocultar interface",prefs.shortcuts[0]);
-    ImGui::SameLine(window.x-232);
-    if (store.failed) ImGui::TextColored({1,.6f,.36f,1},"Erro ao salvar preferências");
-    else ImGui::TextColored(prefs.accent,store.pending==store.saved?"Salvamento automático":"Salvando ajustes...");
+    if (closeMenu) { closeMenu=false; g_show=false; }
     ImGui::End();
 }
 

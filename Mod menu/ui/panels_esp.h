@@ -15,6 +15,7 @@ void DrawEspHud(bool visible);
 void DrawEspControls();
 #ifdef NFSMOD_LAN
 void DrawLanControls();
+void DrawMapControls();
 void DrawArcade();
 bool LanActive();
 bool MapVisible();
