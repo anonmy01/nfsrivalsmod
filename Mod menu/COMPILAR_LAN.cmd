@@ -14,7 +14,7 @@ cmake --build build\lan-native --config Release --target dxgi_lan test_speed_kmh
 build\lan-native\Release\test_speed_kmh.exe || goto :failed
 build\lan-native\Release\test_vehicle_session.exe || goto :failed
 build\lan-native\Release\test_lan_race.exe || goto :failed
-echo [OK] Testes concluidos. DLL em build\B2V13_LAN\dxgi.dll. O jogo permanece inalterado.
+echo [OK] Testes concluidos. DLL em build\LAN_1590\dxgi.dll. O jogo permanece inalterado.
 popd
 exit /b 0
 :requirements

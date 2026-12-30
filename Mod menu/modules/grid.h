@@ -51,14 +51,31 @@ struct Entry {
     int finish=-1;
 };
 struct Grid {
-    static constexpr unsigned Magic=0x35444c52;
+    static constexpr unsigned Magic=0x36444c52;
     unsigned magic=Magic,room=0,sequence=0,mode=Circuit,phase=Lobby,round=0,revision=0;
+    unsigned locked=0,capacity=Seats;
+    struct Stats {
+        unsigned races=0,victories=0,peak=0;
+    };
+    std::array<Stats,Seats> stats{};
+    unsigned Count() const {
+        return unsigned(std::count_if(pilots.begin(),pilots.end(),[](const Entry& e){return e.car.id!=0;}));
+    }
+    bool Admission() const {
+        return phase==Lobby && !locked && Count()<(mode==Match?2u:capacity);
+    }
     Point origin{};
     int elapsed=0;
     unsigned paused=0;
     Course route{};
     std::array<Entry,Seats> pilots{};
     bool Valid() const {
+        if (capacity<2 || capacity>Seats || locked>1 || Count()>capacity || !(Distance(origin,{})<10000000)) return false;
+        for (unsigned i=0;i<Seats;++i) {
+            const auto& s=stats[i];
+            if (s.peak>1500 || s.victories>s.races || s.races>10000000) return false;
+            if (pilots[i].car.id && Find(pilots[i].car.id)!=int(i)) return false;
+        }
         if (magic!=Magic || !room || mode>Match || phase>Results || elapsed< -5000 || elapsed>MaxTime ||
             paused>PauseLimit || (paused && phase!=Running) || !route.Valid()) return false;
         for (const auto& row:pilots) if (!row.car.Valid() || row.passed>route.count || row.rank>Seats || row.wins>2) return false;
@@ -139,14 +156,19 @@ struct Grid {
             constexpr unsigned points[]={0,10,6,4,3,2,1};
             row.score+=mode==Hunt && row.rank!=1?0:points[row.rank];
         }
+        for (unsigned i=0;i<Seats;++i) if (pilots[i].car.id) {
+            ++stats[i].races;
+            if (pilots[i].rank==1) ++stats[i].victories;
+        }
         if (mode==Match && std::count_if(pilots.begin(),pilots.end(),[](const Entry& row){return row.rank==1;})==1)
             for (auto& row:pilots) if (row.rank==1) ++row.wins;
     }
 };
 static_assert(sizeof(Grid)<1200);
 struct Beacon {
-    unsigned magic=0x35414c52,room=0;
+    unsigned magic=0x36414c52,room=0;
     char name[16]{};
+    unsigned count=0,capacity=Seats,mode=0;
 };
 struct Room {
     Grid grid{};
@@ -156,6 +178,57 @@ struct Room {
     Beacon found{};
     Tick seen=0,sent=0,advertised=0,start=0,lastStep=0;
     unsigned pauseUsed=0;
+    unsigned sentPackets=0,receivedPackets=0,errors=0,reconnects=0;
+    int lastError=0;
+    Tick lostAt=0;
+    struct Listing { unsigned ip=0; Beacon info{}; Tick at=0; };
+    std::array<Listing,8> listings{};
+    void List(unsigned ip,const Beacon& info,Tick now) {
+        auto* dest=&listings[0];
+        for (auto& item:listings) {
+            if (item.ip==ip) {dest=&item; break;}
+            if (item.at<dest->at) dest=&item;
+        }
+        *dest={ip,info,now};
+    }
+    struct Blend {
+        unsigned id=0;
+        Point from{},to{},heading{};
+        bool headingValid=false;
+        Tick received=0,duration=0;
+        Point At(Tick now) const {
+            if (!duration || now<received || now-received>=duration) return to;
+            const float t=float(now-received)/float(duration);
+            auto p=from;
+            for (int i=0;i<3;++i) p[i]+=(to[i]-from[i])*t;
+            return p;
+        }
+        void Push(const Driver& car,Tick now) {
+            if (!car.live) { *this={}; return; }
+            const auto dt=now-received;
+            const bool blend=id==car.id && received && dt<150 && Distance(to,car.pos)<30;
+            if (!blend) headingValid=false;
+            else {
+                const auto distance=Distance(car.pos,to);
+                if (distance>.15f && distance<.5f+.42f*float(dt)) {
+                    for (int i=0;i<3;++i) heading[i]=(car.pos[i]-to[i])/distance;
+                    headingValid=true;
+                }
+            }
+            from=blend?At(now):car.pos;
+            id=car.id; to=car.pos; received=now;
+            duration=blend?std::clamp<Tick>(dt,16,65):0;
+        }
+    };
+    std::array<Blend,Seats> motion{};
+    Point Visual(unsigned i,Tick now) const {
+        const auto& car=grid.pilots[i].car;
+        return motion[i].id==car.id?motion[i].At(now):car.pos;
+    }
+    int TakeOver(Tick now,unsigned short port=RoomPort);
+    bool CanTakeOver(Tick now) const {
+        return Active() && !host && !seen && lostAt && now>=lostAt+4000 && grid.room && grid.Valid();
+    }
     std::array<Point,Seats> line{};
     struct Channel {
         unsigned ip=0,sequence=0;

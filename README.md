@@ -1,3 +1,5 @@
+> **Branch experimental de LAN 15.90.** [Baixar alfa](RivalsMod-15.90-alpha.zip) · [Instalação e limites](Mod%20menu/docs/LAN_1590_ALPHA.md). A projeção 3D não tem colisão. A documentação abaixo e o arquivo RivalsMod.zip são da versão estável 15.30.
+
 <div align="center">
 
 # RIVALSMOD

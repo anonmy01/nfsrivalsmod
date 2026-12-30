@@ -274,6 +274,7 @@ static void TestGrid() {
     for (auto& extra:extras) extra.self.pos={200,0,0};
     for (Tick now=5550;now<6000;now+=50) pump(now);
     assert(grid.phase==Results && grid.pilots[0].score==10 && guest.grid.pilots[0].rank==1 && third.grid.phase==Results);
+    assert(guest.grid.stats[0].victories==1 && guest.grid.stats[1].races==1);
     for (auto& extra:extras) { assert(extra.grid.phase==Results); extra.Close(); }
     grid.Reset(); grid.mode=Hunt; grid.pilots[0].car.police=1;
     for (auto& row:grid.pilots) if (row.car.id) row.car.ready=1;
@@ -363,7 +364,56 @@ static void TestAtlas() {
     host.Close(); guest.Close();
     puts("OK: 3D roads, overpass, duplicate, jump, invalid data, routes, private favorites and bidirectional LAN pages");
 }
+static void TestAlpha() {
+    Grid g;
+    g.room=88; g.capacity=2; g.pilots[0].car.id=1;
+    assert(g.Valid() && g.Admission());
+    g.pilots[1].car.id=1; assert(!g.Valid());
+    g.pilots[1].car.id=2; assert(g.Valid() && !g.Admission());
+    g.stats[0].peak=1501; assert(!g.Valid());
+    g.stats[0]={}; g.stats[1].victories=1; assert(!g.Valid());
+    Room::Blend blend;
+    Driver car; car.id=55; car.live=1;
+    blend.Push(car,100); car.pos[0]=10; blend.Push(car,140);
+    assert(blend.headingValid && blend.heading[0]==1 && blend.At(160)[0]==5 && blend.At(180)[0]==10);
+    car.pos[0]=100; blend.Push(car,190); assert(!blend.headingValid && blend.At(190)[0]==100);
+    car.id=56; car.pos[0]=101; blend.Push(car,220); assert(blend.At(220)[0]==101);
+    Room server,client,late;
+    constexpr unsigned short port=39846;
+    assert(!server.Open(true,101,port) && !client.Open(false,102,0));
+    assert(client.Direct("127.0.0.1"));
+    server.grid.locked=1;
+    server.self.live=client.self.live=1; client.self.speed=245;
+    server.grid.mode=Crown; assert(server.grid.route.Add({350,0,0}));
+    auto step=[&](Tick t) {
+        client.Pump(t,port); server.Pump(t,port);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    };
+    for (Tick t=1000;t<2000;t+=50) step(t);
+    assert(!client.seen && !client.grid.room);
+    server.grid.locked=0;
+    for (Tick t=2000;t<3000;t+=50) step(t);
+    assert(client.seen && client.grid.stats[1].peak==245 && client.receivedPackets && server.sentPackets);
+    server.grid.locked=1;
+    client.Pump(4100,port); client.Pump(5200,port);
+    assert(!client.seen && !client.CanTakeOver(5200));
+    for (Tick t=5300;t<6000;t+=50) step(t);
+    assert(client.reconnects==1 && client.seen);
+    server.Close(); client.Pump(6100,port); client.Pump(7500,port);
+    assert(client.CanTakeOver(12000) && !client.TakeOver(12000,port));
+    assert(client.host && client.grid.mode==Crown && client.grid.phase==Lobby &&
+        client.grid.route.count==1 && client.grid.stats[0].peak==245 && !client.self.ready);
+    assert(!late.Open(false,103,0) && late.Direct("127.0.0.1"));
+    for (Tick t=12100;t<13300;t+=50) {
+        late.Pump(t,port); client.Pump(t,port);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    assert(late.seen && late.grid.room==102 && late.grid.route.count==1);
+    client.Close(); late.Close();
+    puts("OK: LAN 15.90 admission, stats, interpolation, reconnect, takeover and rejoin");
+}
 int main() {
+    TestAlpha();
     TestAtlas();
     TestGrid(); TestRoomRecovery(); TestCareer();
     TestDriving();

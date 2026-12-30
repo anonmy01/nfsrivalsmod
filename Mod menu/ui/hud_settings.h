@@ -150,7 +150,7 @@ struct Store {
     Record saved{},pending{};
     ULONGLONG deadline=0;
     bool failed=false;
-    static inline unsigned recovered=0;
+    static inline unsigned recovered=0,restoreFailed=0;
     template<class Reader> static bool Read(const std::wstring& target,Reader read) {
         for (int attempt=0;attempt<2;++attempt) {
             FILE* file=nullptr;
@@ -160,7 +160,7 @@ struct Store {
             if (ok) {
                 if (attempt) {
                     ++recovered;
-                    CopyFileW((target+L".bak").c_str(),target.c_str(),FALSE);
+                    if (!CopyFileW((target+L".bak").c_str(),target.c_str(),FALSE)) ++restoreFailed;
                 }
                 return true;
             }

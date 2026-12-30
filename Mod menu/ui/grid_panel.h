@@ -15,7 +15,7 @@ inline void LeagueMenu() {
     });
     for (const auto& row:order) if (row.rounds)
         ImGui::Text("%s   %u pts   %u vitórias em %u provas",row.name,row.points,row.wins,row.rounds);
-    const char* name=season.data.name[0]?season.data.name:"Piloto";
+    const char* name=LanName();
     ImGui::TextDisabled("Confrontos diretos de %s em todas as salas, sem empates",name);
     const int mine=league.Find(name);
     if (mine>=0) for (unsigned index=0;index<league.standings.size();++index) {
@@ -37,19 +37,55 @@ inline void LeagueMenu() {
         }
     }
 }
+inline void NetworkError(int code) {
+    if (!code) return;
+    const char* hint=code==10048?"Porta ocupada. Feche a outra sala ou use entrada por IP como convidado.":
+        code==10013?"Acesso negado. Confira as permissões de rede privada.":
+        code==10051 || code==10065?"Rede inacessível. Confira o IPv4 e o adaptador.":
+        code==10054?"O destino recusou a comunicação. Verifique se a sala está aberta.":
+        "Confira o adaptador, o IPv4 e a versão dos dois PCs.";
+    ImGui::TextWrapped("Rede %d   %s",code,hint);
+}
+inline void LanSettings() {
+    if (!ImGui::CollapsingHeader("Perfis, histórico e diagnóstico")) return;
+    if (!room.Active()) {
+        int slotIndex=int(profiles.selected);
+        if (ImGui::Combo("Perfil LAN",&slotIndex,"1\0" "2\0" "3\0")) {
+            profiles.selected=unsigned(slotIndex); profilesDirty=true;
+        }
+        if (ImGui::InputTextWithHint("Nome na rede","Usar apelido da carreira",profiles.aliases[profiles.selected],16)) profilesDirty=true;
+        ImGui::TextDisabled("Apelidos independentes. Mesma carreira e XP.");
+    }
+    bool solid=profiles.solid!=0,smooth=profiles.smooth!=0;
+    if (ImGui::Checkbox("Pintura opaca",&solid)) { profiles.solid=solid; profilesDirty=true; }
+    if (ImGui::Checkbox("Suavizar movimento remoto",&smooth)) { profiles.smooth=smooth; profilesDirty=true; }
+    const float fps=ImGui::GetIO().Framerate;
+    if (fps>0) ImGui::Text("Desempenho   %.0f FPS   %.1f ms por quadro",fps,1000.f/fps);
+    ImGui::TextWrapped("UDP 39715 para sala e 39716 para busca. Por IP o convidado usa porta dinâmica. Use a mesma versão em rede privada.");
+    if (room.Active()) {
+        ImGui::Text("UDP   %u enviados   %u recebidos   %u erros",room.sentPackets,room.receivedPackets,room.errors);
+        ImGui::Text("Retomadas   %u",room.reconnects);
+        NetworkError(room.lastError);
+    }
+    if (hud::Store::restoreFailed) ImGui::TextWrapped("Backup lido, mas a cópia em disco falhou. Confira a pasta RivalsMod.");
+    if (profilesDirty) ImGui::TextDisabled("Perfil aguardando gravação");
+    for (const auto& r:profiles.history) if (r.date)
+        ImGui::TextWrapped("%08u  %s  %u pilotos   P%u   Venceu %s",r.date,modes[r.mode],r.participants,r.rank,r.winner[0]?r.winner:"-");
+}
 inline void RoomMenu(ghost::Options& options) {
     auto& grid=room.grid;
     static std::string addresses=lan::LocalAddresses();
     static char manual[16]{};
-    ImGui::TextColored(hud::prefs.accent,"LAN    /    2 A 6 PILOTOS");
+    ImGui::TextColored(hud::prefs.accent,"LAN 15.90 ALFA    /    2 A 6 PILOTOS");
+    LanSettings();
     ImGui::Checkbox("Compartilhar estradas na sala (sem favoritos)",&shareRoads);
     if (!room.Active() || room.host) {
         ImGui::TextWrapped("Seu IPv4   %s",addresses.empty()?"indisponível":addresses.c_str());
         ImGui::SameLine();
         if (ImGui::SmallButton("Atualizar")) addresses=lan::LocalAddresses();
     }
-    ImGui::Checkbox("Fantasma na pista",&options.enabled);
-    ImGui::SameLine(); ImGui::TextDisabled("XYZ recebido   /   sem colisão");
+    ImGui::Checkbox("Carro 3D na pista",&options.enabled);
+    ImGui::SameLine(); ImGui::TextDisabled("Projeção sem colisão");
     if (ImGui::CollapsingHeader("Câmera e posição")) {
         ImGui::TextWrapped("O radar e o mapa usam o mesmo ponto do fantasma. Sem câmera válida, use o radar ou ative a estimativa manual.");
         ImGui::SliderFloat("Zoom da projeção",&options.zoom,.65f,1.55f,"%.2fx");
@@ -71,11 +107,14 @@ inline void RoomMenu(ghost::Options& options) {
             if (!lan::PrivateAddress(manual)) roomError=-1;
             else {
                 roomError=room.Open(false,GetTickCount()^GetCurrentProcessId(),0);
-                if (!roomError && room.Direct(manual)) { rewarded=0; hud::prefs.radar=true; }
+                if (!roomError && room.Direct(manual)) { profiles.Remember(manual); profilesDirty=true; rewarded=0; hud::prefs.radar=true; }
             }
         }
         if (roomError==-1) ImGui::TextWrapped("Digite o IPv4 local mostrado no PC anfitrião.");
-        else if (roomError) ImGui::Text("Erro de rede   %d",roomError);
+        else NetworkError(roomError);
+        for (const auto& ip:profiles.recent) if (ip[0]) {
+            if (ImGui::SmallButton(ip)) strcpy_s(manual,ip);
+        }
     };
     if (!room.Active()) {
         ImGui::TextWrapped("Use a mesma versão em uma rede de confiança. Um PC cria a sala. Os outros procuram a partida ou entram pelo IP. Para dirigir juntos, basta entrar.");
@@ -98,17 +137,46 @@ inline void RoomMenu(ghost::Options& options) {
     if (ImGui::Button("Sair da sala")) { room.Close(); roomError=0; currentView=ghost::View::None; return; }
     if (!room.host && !room.address) {
         if (room.offer) {
-            ImGui::Text("Anfitrião   %s",room.found.name);
-            if (ImGui::Button("Entrar na partida")) room.Join(room.offer,room.found.room);
+            for (const auto& row:room.listings) if (row.ip) {
+                ImGui::PushID(int(row.ip));
+                ImGui::Text("%s   %s   %u/%u",row.info.name,modes[row.info.mode],row.info.count,row.info.capacity);
+                if (ImGui::Button("Entrar na partida")) room.Join(row.ip,row.info.room);
+                ImGui::PopID();
+            }
         } else ImGui::TextWrapped("Buscando partidas na rede local. Confira o acesso à rede privada nas portas UDP 39715 e 39716.");
         direct();
         return;
     }
     if (!room.host && !room.seen) {
-        ImGui::TextWrapped(grid.phase==lan::Running?"Reconectando à prova. Mantenha a sala aberta.":"Esperando o anfitrião. A sala pode estar cheia ou em corrida."); return;
+        ImGui::TextWrapped(grid.phase==lan::Running?"Reconectando à prova. Mantenha a sala aberta.":"Esperando o anfitrião. A sala pode estar fechada, cheia ou em corrida.");
+        if (room.CanTakeOver(GetTickCount64())) {
+            ImGui::TextWrapped("Escolham um novo anfitrião. A prova será cancelada. O percurso e o modo serão mantidos. Os demais devem entrar novamente.");
+            if (ImGui::Button("Assumir como anfitrião")) roomError=room.TakeOver(GetTickCount64());
+        }
+        direct();
+        return;
     }
     ImGui::SameLine();
     ImGui::Text("%s   /   %s",modes[grid.mode],grid.phase==lan::Lobby?"Livre":grid.phase==lan::Running?"Em prova":"Resultado");
+    ImGui::Text("%u/%u pilotos   %s",grid.Count(),grid.mode==lan::Match?2:grid.capacity,grid.locked?"Fechada":"");
+    if (room.host && grid.phase==lan::Lobby && ImGui::CollapsingHeader("Administrar sala")) {
+        bool locked=grid.locked!=0;
+        if (ImGui::Checkbox("Bloquear novas entradas",&locked)) grid.locked=locked;
+        int cap=int(grid.capacity);
+        if (grid.mode!=lan::Match && ImGui::SliderInt("Vagas",&cap,2,lan::Seats))
+            grid.capacity=std::max(grid.Count(),unsigned(cap));
+    }
+    if (ImGui::CollapsingHeader("Estatísticas compartilhadas")) {
+        ImGui::TextDisabled("Mural de velocidade   /   pilotos presentes");
+        std::array<unsigned,lan::Seats> board{0,1,2,3,4,5};
+        std::sort(board.begin(),board.end(),[&](unsigned a,unsigned b){
+            return grid.stats[a].peak!=grid.stats[b].peak?grid.stats[a].peak>grid.stats[b].peak:a<b;
+        });
+        for (unsigned i:board) if (grid.pilots[i].car.id) {
+            const auto& data=grid.stats[i];
+            ImGui::TextWrapped("%u km/h   %s   %u vitórias / %u provas",data.peak,grid.pilots[i].car.name,data.victories,data.races);
+        }
+    }
     const char* source=currentView==ghost::View::Native?"Matriz do jogo":currentView==ghost::View::Pose?"Pose + FOV do jogo":currentView==ghost::View::Chase?"Estimada pelo carro (~)":"Sem câmera / só radar";
     ImGui::TextDisabled("Câmera   %s",source);
     if (grid.paused) ImGui::Text("Reconexão   /   pausa restante %.1f s",grid.paused*.001);
@@ -161,6 +229,10 @@ inline void RoomMenu(ghost::Options& options) {
             const auto oldMode=grid.mode;
             const auto course=grid.route;
             if (ImGui::Combo("Prova",&mode,"Corrida\0Caçada\0Rei da estrada\0Duelo (melhor de três)\0")) grid.mode=mode;
+            if (grid.mode==lan::Match && grid.Count()>2) {
+                grid.mode=oldMode;
+                Notify("Duelo aceita dois pilotos. Reduza a sala antes de trocar.");
+            }
             if (grid.mode!=lan::Hunt) RouteEditor(grid.route);
             if (grid.mode!=oldMode || course.count!=grid.route.count || course.gates!=grid.route.gates) {
                 grid.Reset(); room.self.ready=0;
@@ -212,7 +284,7 @@ inline void DriveRoom(const esp::Snapshot* world,const ghost::Options& options,l
             player=&entity;
         }
     auto& self=room.self;
-    snprintf(self.name,sizeof(self.name),"%.15s",season.data.name[0]?season.data.name:"Piloto");
+    snprintf(self.name,sizeof(self.name),"%.15s",LanName());
     self.live=player!=nullptr; self.xp=season.data.xp;
     self.age=player && now>=player->observedAt?unsigned(std::min<lan::Tick>(1000,now-player->observedAt)):1000;
     static lan::Tick last=0;
@@ -245,6 +317,7 @@ inline void DriveRoom(const esp::Snapshot* world,const ghost::Options& options,l
     const auto& entry=grid.pilots[mine];
     if (grid.phase==lan::Results && rewarded!=grid.round) {
         rewarded=grid.round;
+        profiles.Record(grid,unsigned(mine),Date()); profilesDirty=true;
         const bool recorded=league.Record(grid,room.host);
         if (recorded) leagueDirty=true;
         if ((grid.mode==lan::Match || grid.mode==lan::Circuit) && entry.finish>=0 &&
@@ -272,12 +345,15 @@ inline void DriveRoom(const esp::Snapshot* world,const ghost::Options& options,l
         const float distance=lan::Distance(self.pos,other.pos);
         if (distance<nearest) { nearest=distance; peer=index; }
         if (options.enabled && view!=ghost::View::None) {
+            const auto& blend=room.motion[index];
             const bool directed=lan::Distance(other.heading,{})>.9f;
+            const bool estimated=!directed && blend.id==other.id && blend.headingValid;
             ghost::Motion car;
-            car.Place(other.pos,directed?other.heading:lan::Point{0,0,1});
+            const auto pos=profiles.smooth?room.Visual(index,now):other.pos;
+            car.Place(pos,directed?other.heading:estimated?blend.heading:lan::Point{0,0,1});
             car.roll=other.roll; car.wheel=other.wheel;
             car.drifting=(other.effects&1)!=0; car.airborne=(other.effects&2)!=0; car.braking=(other.effects&4)!=0;
-            ghost::Draw(car,matrix,distance,view==ghost::View::Chase,directed,other.name);
+            ghost::Draw(car,matrix,distance,view==ghost::View::Chase || estimated,directed || estimated,other.name,false,profiles.solid!=0,other.police!=0,other.model);
         }
     }
     if (grid.phase!=lan::Running) {

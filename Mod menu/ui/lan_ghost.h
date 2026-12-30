@@ -74,7 +74,7 @@ inline View Resolve(const esp::Snapshot& world,const esp::Entity& player,const O
     return View::None;
 }
 inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool estimate,bool oriented,
-                 const char* label="LAN",bool personal=false) {
+                 const char* label="LAN",bool personal=false,bool solid=false,bool police=false,const char* model="") {
     if (!(meters>=1.5f && meters<=300.f)) return false;
     auto* viewport=ImGui::GetMainViewport();
     auto* draw=ImGui::GetBackgroundDrawList();
@@ -109,10 +109,11 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
     float centerDepth=0;
     if (!project({},anchor,centerDepth) || centerDepth<2.6f) return false;
     const auto aqua=personal?IM_COL32(226,189,255,240):IM_COL32(88,255,234,235);
-    const auto body=personal?IM_COL32(153,90,235,150):IM_COL32(8,168,182,173);
-    const auto glass=IM_COL32(5,24,43,213),rim=personal?IM_COL32(189,128,255,195):IM_COL32(62,239,226,183);
+    const auto body=solid?(police?IM_COL32(230,238,247,255):IM_COL32(224,70,18,255)):personal?IM_COL32(153,90,235,150):IM_COL32(8,168,182,173);
+    const auto glass=IM_COL32(5,24,43,solid?255:213);
+    const auto rim=solid?IM_COL32(180,202,225,150):personal?IM_COL32(189,128,255,195):IM_COL32(62,239,226,183);
     const auto trim=IM_COL32(4,19,36,226);
-    const auto highlight=personal?IM_COL32(219,165,255,197):IM_COL32(84,255,235,199);
+    const auto highlight=solid?(police?IM_COL32(36,48,65,255):IM_COL32(255,152,36,255)):personal?IM_COL32(219,165,255,197):IM_COL32(84,255,235,199);
     if (oriented && meters<125) {
         const float wheelHeight=car.airborne?-.26f:-.17f;
         const float phase=std::isfinite(car.wheel)?std::remainder(car.wheel,6.2831853f):0.f;
@@ -205,6 +206,14 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
         quad({-.89f,-.31f,2.25f},{.89f,-.31f,2.25f},{.89f,-.38f,2.29f},{-.89f,-.38f,2.29f},trim);
         quad({-.88f,.24f,-2.18f},{.88f,.24f,-2.18f},{.91f,-.36f,-2.16f},{-.91f,-.36f,-2.16f},glass);
         quad({-.82f,.03f,2.24f},{.82f,.03f,2.24f},{.85f,-.36f,2.16f},{-.85f,-.36f,2.16f},glass);
+        if (solid && police) {
+            for (float side:{-1.f,1.f}) {
+                const auto color=side<0?IM_COL32(255,35,52,255):IM_COL32(32,114,255,255);
+                quad({0,.82f,-.32f},{side*.56f,.82f,-.32f},{side*.56f,.82f,-.1f},{0,.82f,-.1f},color);
+                quad({0,.76f,-.32f},{side*.56f,.76f,-.32f},{side*.56f,.82f,-.32f},{0,.82f,-.32f},color);
+                quad({0,.76f,-.1f},{side*.56f,.76f,-.1f},{side*.56f,.82f,-.1f},{0,.82f,-.1f},color);
+            }
+        }
         std::sort(faces.begin(),faces.begin()+count,[](const Face& left,const Face& right){return left.depth>right.depth;});
         for (size_t index=0;index<count;++index) {
             auto& face=faces[index];
@@ -213,7 +222,7 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
             if ((vertices[1].x-start.x)*(vertices[2].y-start.y)<(vertices[1].y-start.y)*(vertices[2].x-start.x))
                 std::swap(vertices[1],vertices[3]);
             draw->AddConvexPolyFilled(vertices,4,face.color);
-            if (face.color!=trim) draw->AddPolyline(vertices,4,rim,.85f,ImDrawFlags_Closed);
+            if (!solid && face.color!=trim) draw->AddPolyline(vertices,4,rim,.85f,ImDrawFlags_Closed);
         }
         const float sideView=lateral[0]*matrix[3]+lateral[1]*matrix[7]+lateral[2]*matrix[11];
         if (std::abs(sideView)>.08f && meters<60) {
@@ -287,7 +296,8 @@ inline bool Draw(const Motion& car,const esp::Matrix& matrix,float meters,bool e
     float depth=0;
     if (project({0,1.05f,0},roof,depth)) anchor=roof;
     char text[64];
-    sprintf_s(text,"%.15s%s   %.0f m",label,estimate?" ~":"",meters);
+    if (solid && meters<80 && model[0]) sprintf_s(text,"%.15s%s   %.0f m   %.25s",label,estimate?" ~":"",meters,model);
+    else sprintf_s(text,"%.15s%s   %.0f m",label,estimate?" ~":"",meters);
     const auto size=ImGui::CalcTextSize(text);
     const float left=std::clamp(anchor.x-size.x*.5f,viewport->Pos.x+7,std::max(viewport->Pos.x+7,viewport->Pos.x+viewport->Size.x-size.x-7));
     const float top=std::max(viewport->Pos.y+5,anchor.y-size.y-17);

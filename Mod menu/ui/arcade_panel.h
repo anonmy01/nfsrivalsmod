@@ -10,6 +10,45 @@ inline arcade::Season season;
 inline lan::Room room;
 inline lan::League league;
 inline bool leagueDirty=false;
+struct LanProfiles {
+    unsigned version=1,selected=0,solid=1,smooth=1;
+    char aliases[3][16]{};
+    char recent[3][16]{};
+    struct Result {
+        char winner[16]{};
+        unsigned date=0,mode=0,rank=0,participants=0;
+    };
+    std::array<Result,8> history{};
+    bool Valid() const {
+        if (version!=1 || selected>=3 || solid>1 || smooth>1) return false;
+        for (int i=0;i<3;++i) if (aliases[i][15] || recent[i][15] || (recent[i][0] && !lan::PrivateAddress(recent[i]))) return false;
+        for (const auto& r:history) if (r.winner[15] || r.mode>lan::Match || r.rank>lan::Seats || r.participants>lan::Seats) return false;
+        return true;
+    }
+    void Remember(const char* ip) {
+        if (!lan::PrivateAddress(ip)) return;
+        int n=0;
+        while (n<2 && strcmp(recent[n],ip)) ++n;
+        for (;n>0;--n) strcpy_s(recent[n],recent[n-1]);
+        strcpy_s(recent[0],ip);
+    }
+    void Record(const lan::Grid& grid,unsigned mine,unsigned date) {
+        if (mine>=lan::Seats || grid.phase!=lan::Results) return;
+        std::rotate(history.rbegin(),history.rbegin()+1,history.rend());
+        auto& r=history[0];
+        r={}; r.date=date; r.mode=grid.mode; r.rank=grid.pilots[mine].rank; r.participants=grid.Count();
+        for (const auto& row:grid.pilots) if (row.car.id && row.rank==1) {
+            if (r.winner[0]) { strcpy_s(r.winner,"Equipe / empate"); break; }
+            strcpy_s(r.winner,row.car.name);
+        }
+    }
+};
+inline LanProfiles profiles;
+inline bool profilesDirty=false;
+inline const char* LanName() {
+    const auto& alias=profiles.aliases[profiles.selected];
+    return alias[0]?alias:season.data.name[0]?season.data.name:"Piloto";
+}
 inline int slot=0;
 inline unsigned lapKey=0;
 inline bool mapOpen=false, guidance=true, marked=false;
@@ -86,6 +125,7 @@ inline void Load() {
     };
     restore(L".arcade",run.book);
     restore(L".liga",league);
+    restore(L".lan1590",profiles);
     const auto mapFile=hud::store.path+L".mapa";
     mapDamaged=!hud::Store::Read(mapFile,[](FILE* file){return atlas.Read(file);}) &&
         (GetFileAttributesW(mapFile.c_str())!=INVALID_FILE_ATTRIBUTES || GetFileAttributesW((mapFile+L".bak").c_str())!=INVALID_FILE_ATTRIBUTES);
@@ -100,12 +140,13 @@ inline void Flush(lan::Tick now,bool force=false) {
         mapFailed=atlas.dirty=!hud::Store::WriteBytes(hud::store.path+L".mapa",data.data(),data.size());
         saveMapAt=now+5000;
     }
-    if (!loaded || (!run.dirty && !season.dirty && !leagueDirty) || (!force && now<saveAt)) return;
+    if (!loaded || (!run.dirty && !season.dirty && !leagueDirty && !profilesDirty) || (!force && now<saveAt)) return;
     saveAt=now+15000;
     if (run.dirty) run.dirty=!hud::Store::WriteBytes(hud::store.path+L".arcade",&run.book,sizeof(run.book));
     if (season.dirty) season.dirty=!hud::Store::WriteBytes(hud::store.path+L".carreira",&season.data,sizeof(season.data));
     if (leagueDirty) leagueDirty=!hud::Store::WriteBytes(hud::store.path+L".liga",&league,sizeof(league));
-    failed=run.dirty || season.dirty || leagueDirty;
+    if (profilesDirty) profilesDirty=!hud::Store::WriteBytes(hud::store.path+L".lan1590",&profiles,sizeof(profiles));
+    failed=run.dirty || season.dirty || leagueDirty || profilesDirty;
 }
 inline void Update(const esp::Snapshot* world,lan::Tick now) {
     Load();

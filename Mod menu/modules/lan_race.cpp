@@ -10,7 +10,7 @@
 
 namespace nfsmod::lan {
 struct JoinPacket {
-    unsigned magic=0x35504c52,room=0,sequence=0,revision=0,lastHost=0;
+    unsigned magic=0x36504c52,room=0,sequence=0,revision=0,lastHost=0;
     Driver car{};
 };
 static_assert(sizeof(JoinPacket)<1200);
@@ -44,7 +44,27 @@ void Room::Close() {
     if (Active()) { closesocket(socketId); WSACleanup(); }
     *this=Room{};
 }
+// Voluntary recovery after a lost host. Never replay an interrupted finish or award XP.
+int Room::TakeOver(Tick now,unsigned short port) {
+    if (!CanTakeOver(now)) return WSAEINVAL;
+    Room next;
+    const int error=next.Open(true,self.id,port);
+    if (error) return error;
+    next.self=self;
+    next.self.ready=0;
+    next.grid.route=grid.route;
+    next.grid.mode=grid.mode;
+    next.grid.round=grid.round;
+    next.grid.capacity=grid.capacity;
+    next.grid.pilots[0].car=next.self;
+    const int mine=grid.Find(self.id);
+    if (mine>0) next.grid.stats[0]=grid.stats[mine];
+    Close();
+    *this=next;
+    return 0;
+}
 void Room::Join(unsigned ip,unsigned room) {
+    motion={}; lostAt=0;
     sync={}; sharedAt=0;
     address=ip; grid={}; grid.room=room; self.ready=0; seen=sent=0; quality={};
 }
@@ -59,7 +79,9 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
     auto sendPacket=[&](unsigned ip,unsigned short destination,const auto& packet) {
         sockaddr_in target{};
         target.sin_family=AF_INET; target.sin_addr.s_addr=ip; target.sin_port=htons(destination);
-        sendto(socketId,reinterpret_cast<const char*>(&packet),sizeof(packet),0,reinterpret_cast<sockaddr*>(&target),sizeof(target));
+        if (sendto(socketId,reinterpret_cast<const char*>(&packet),sizeof(packet),0,reinterpret_cast<sockaddr*>(&target),sizeof(target))==SOCKET_ERROR) {
+            lastError=WSAGetLastError(); ++errors;
+        } else ++sentPackets;
     };
     self.echo=unsigned(now);
     if (host) grid.pilots[0].car=self;
@@ -73,7 +95,12 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
         sockaddr_in source{}; int length=sizeof(source);
         char bytes[1200];
         const int size=recvfrom(socketId,bytes,sizeof(bytes),0,reinterpret_cast<sockaddr*>(&source),&length);
-        if (size<0) break;
+        if (size<0) {
+            const int code=WSAGetLastError();
+            if (code!=WSAEWOULDBLOCK) {lastError=code; ++errors;}
+            break;
+        }
+        ++receivedPackets;
         char text[INET_ADDRSTRLEN]{};
         if (!InetNtopA(AF_INET,&source.sin_addr,text,sizeof(text)) || !PrivateAddress(text)) continue;
         const unsigned ip=source.sin_addr.s_addr;
@@ -96,15 +123,15 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             JoinPacket packet;
             memcpy(&packet,bytes,sizeof(packet));
             if (packet.magic!=JoinPacket{}.magic || !packet.car.id || !packet.car.Valid()) continue;
-            if (!packet.room && grid.phase==Lobby) {
-                Beacon reply; reply.room=grid.room;
+            if (!packet.room && grid.Admission()) {
+                Beacon reply; reply.room=grid.room; reply.mode=grid.mode; reply.capacity=grid.mode==Match?2:grid.capacity; reply.count=grid.Count();
                 memcpy(reply.name,self.name,sizeof(reply.name));
                 sendPacket(ip,origin,reply);
                 continue;
             }
             if (packet.room!=grid.room) continue;
             int slot=grid.Find(packet.car.id);
-            if (slot<0 && grid.phase==Lobby && (grid.mode!=Match || std::none_of(grid.pilots.begin()+1,grid.pilots.end(),[](const Entry& row){return row.car.id!=0;}))) slot=grid.Find(0);
+            if (slot<0 && grid.Admission()) slot=grid.Find(0);
             if (slot<=0) continue;
             auto& channel=channels[slot];
             if (channel.at && (channel.ip!=ip || channel.port!=origin || packet.sequence<=channel.sequence)) continue;
@@ -118,10 +145,13 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (packet.revision!=grid.revision) packet.car.ready=0;
             if (grid.phase!=Lobby) packet.car.police=driver.police;
             driver=packet.car;
+            motion[slot].Push(driver,now);
         } else if (!host && (!address || (address==ip && !grid.room)) && origin==port && size==sizeof(Beacon)) {
             Beacon packet;
             memcpy(&packet,bytes,sizeof(packet));
-            if (packet.magic==Beacon{}.magic && packet.room && !packet.name[15]) {
+            if (packet.magic==Beacon{}.magic && packet.room && !packet.name[15] && packet.mode<=Match &&
+                packet.capacity>=2 && packet.capacity<=Seats && packet.count && packet.count<packet.capacity) {
+                List(ip,packet,now);
                 found=packet; offer=ip; advertised=now;
                 if (address) Join(ip,packet.room);
             }
@@ -131,7 +161,9 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (!packet.Valid() || packet.room!=grid.room || packet.sequence<=grid.sequence || packet.Find(self.id)<1) continue;
             if (packet.phase!=Lobby || packet.revision!=grid.revision) self.ready=0;
             observe(0,seen?packet.sequence-grid.sequence:1,packet.pilots[packet.Find(self.id)].car.echo);
-            grid=packet; seen=now;
+            if (lostAt) ++reconnects;
+            for (unsigned i=0;i<Seats;++i) motion[i].Push(packet.pilots[i].car,now);
+            lostAt=0; grid=packet; seen=now;
         }
     }
     if (host) {
@@ -146,7 +178,7 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (disconnected && grid.phase==Running && row.finish<0) missing=true;
             if (!disconnected || pauseUsed>=PauseLimit) row.contact=0;
             if (grid.phase==Lobby && now-channel.at>=5000) {
-                row={}; channel={}; quality[slot]={}; sync[slot]={};
+                row={}; grid.stats[slot]={}; channel={}; quality[slot]={}; sync[slot]={};
                 if (grid.mode==Match) { grid.Reset(); self.ready=0; }
             }
         }
@@ -169,16 +201,22 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             }
             grid.Step(int(std::int64_t(now)-std::int64_t(start)));
         }
-        if (grid.phase==Lobby && now-advertised>=1000) {
-            Beacon packet; packet.room=grid.room;
+        for (unsigned i=0;i<Seats;++i) {
+            const auto& car=grid.pilots[i].car;
+            if (car.id && car.live && car.speed>=0 && car.speed<=1500)
+                grid.stats[i].peak=std::max<unsigned>(grid.stats[i].peak,unsigned(car.speed+.5f));
+        }
+        if (grid.Admission() && now-advertised>=1000) {
+            Beacon packet; packet.room=grid.room; packet.mode=grid.mode; packet.capacity=grid.mode==Match?2:grid.capacity; packet.count=grid.Count();
             memcpy(packet.name,self.name,sizeof(packet.name));
             sendPacket(port==39715?INADDR_BROADCAST:htonl(INADDR_LOOPBACK),port+1,packet); advertised=now;
         }
     } else {
+        for (auto& item:listings) if (item.ip && now-item.at>3200) item={};
         if (now-advertised>3200) offer=0;
         if (seen && now-seen>=HostTimeout) {
-            seen=0; self.ready=0; quality={};
-            if (grid.phase==Lobby) grid.pilots={};
+            lostAt=now; seen=0; self.ready=0; quality={};
+            if (grid.phase==Lobby) for (auto& row:grid.pilots) row.car.live=row.car.ready=0;
         }
     }
     if (atlas && grid.room && now-sharedAt>=100) {
