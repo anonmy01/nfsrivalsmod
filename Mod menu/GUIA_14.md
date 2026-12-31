@@ -2,12 +2,12 @@
 
 # RIVALSMOD — Guia de pista
 
-**MANUAL DO PILOTO · 15.30**
+**MANUAL DO PILOTO · 15.90**
 
-![Versão](https://img.shields.io/badge/VERS%C3%83O-15.30-E63946?style=flat-square)
+![Versão](https://img.shields.io/badge/VERS%C3%83O-15.90-E63946?style=flat-square)
 ![LAN](https://img.shields.io/badge/LAN-at%C3%A9%206%20pilotos-087F68?style=flat-square)
 
-[README e instalação](../README.md) · [Baixar mod](../RivalsMod.zip)
+[Guia da LAN 15.90](docs/LAN_1590.md) · [README e instalação](../README.md) · [Baixar mod](../RivalsMod.zip)
 
 </div>
 
@@ -30,7 +30,7 @@ Este manual reúne os controles, modos de jogo, navegação, provas solo, multip
 
 1. Abra o jogo e entre no mundo livre.
 2. Pressione **Insert**. O menu abre e o mouse é liberado. Se nada aparecer, pressione **F1** antes.
-3. Para ver os instrumentos na pista, vá em **Arcade → Telemetria** e ative **Mostrar física, RPM, marcha e nitro na pista**.
+3. Para ver os instrumentos na pista, vá em **Início → Arcade → Telemetria** e ative **Mostrar física, RPM, marcha e nitro na pista**.
 4. Para jogar em rede, abra **Sala LAN** e escolha um apelido. Um cria a sala e o outro entra.
 5. Pressione **Insert** de novo para fechar o menu e voltar a dirigir.
 
@@ -42,7 +42,7 @@ Este manual reúne os controles, modos de jogo, navegação, provas solo, multip
 
 ## Modos de jogo
 
-### Sozinho — em Arcade → Provas
+### Sozinho — em Início → Arcade → Provas
 
 | Modo | Objetivo | Como funciona |
 | --- | --- | --- |
@@ -90,10 +90,10 @@ Com o traçado ativo, o HUD mostra o local salvo mais próximo, a menos de 55 m 
 ### Rota com várias paradas
 
 1. Clique em um destino.
-2. Escolha **Percurso do Arcade → Adicionar destino**. Repita até nove vezes, com pelo menos 60 m entre paradas.
+2. Escolha **Percurso do Início → Arcade → Adicionar destino**. Repita até nove vezes, com pelo menos 60 m entre paradas.
 3. Clique em **Navegar**. A rota avança quando você chega a até 25 m de cada parada.
 
-**Desfazer** retira o último ponto e **Limpar** cancela a navegação. As quatro vagas de arquivo ficam em **Arcade → Provas → Exploração e percursos**.
+**Desfazer** retira o último ponto e **Limpar** cancela a navegação. As quatro vagas de arquivo ficam em **Início → Arcade → Provas → Exploração e percursos**.
 
 ### Compartilhar estradas
 
@@ -115,7 +115,7 @@ Antes de entrar na sala, percorram caminhos diferentes. **Compartilhar estradas*
 
 ### Carreira
 
-Em **Arcade → Carreira**, escolha seu apelido. Cada 1.000 XP valem um nível, e os créditos pertencem ao mod. São duas missões por dia, cada uma com 200 XP: percorrer 5 km e atingir 1.000 pontos. O dia segue o relógio do computador.
+Em **Início → Arcade → Carreira**, escolha seu apelido. Cada 1.000 XP valem um nível, e os créditos pertencem ao mod. São duas missões por dia, cada uma com 200 XP: percorrer 5 km e atingir 1.000 pontos. O dia segue o relógio do computador.
 
 ### Arrancada
 
@@ -138,7 +138,7 @@ O tempo aparece em **Carreira → Conquistas e recordes**.
 
 ### Contrarrelógio
 
-1. Em **Arcade → Fantasma**, escolha uma vaga, grave e salve na chegada.
+1. Em **Início → Arcade → Fantasma**, escolha uma vaga, grave e salve na chegada.
 2. Carregue a volta.
 3. Volte a menos de 20 m da largada e acelere.
 4. Passe pelos pontos roxos em ordem.
@@ -150,7 +150,7 @@ As parciais mostram a diferença em segundos. Valor negativo significa vantagem.
 ### Preparar
 
 1. Com o jogo fechado nos dois PCs, façam backup da DLL e do catálogo.
-2. Extraiam o `RivalsMod.zip` ao lado de `NFS14.exe`, mantendo as pastas. Usem a 15.30 nos dois.
+2. Extraiam o `RivalsMod.zip` ao lado de `NFS14.exe`, mantendo as pastas. Usem a 15.90 nos dois.
 3. Conectem os PCs à mesma rede privada de confiança.
 
 > [!WARNING]
@@ -158,7 +158,7 @@ As parciais mostram a diferença em segundos. Valor negativo significa vantagem.
 
 ### Entrar na sala
 
-1. Entrem no mundo livre e abram **Insert → Sala LAN** com apelidos diferentes.
+1. Entrem no mundo livre e abram **Insert → LAN** com apelidos diferentes.
 2. Um clica em **Criar sala**.
 3. O outro clica em **Procurar partida → Entrar na partida**, ou digita o IPv4 do anfitrião e clica em **Entrar por IP**.
 
@@ -197,7 +197,7 @@ Usem **Próxima rodada** para continuar. O anfitrião guarda os pontos por apeli
 2. A reconexão é automática.
 3. Ao voltar, confiram o próximo ponto, a equipe e o tempo.
 
-O cronômetro pausa por até 15 segundos somados por prova, inclusive na contagem. Os carros continuam andando no jogo. Fechar o jogo ou a sala, trocar de anfitrião ou mudar o endereço ou a porta do convidado pode impedir a retomada.
+O cronômetro pausa por até 15 segundos somados por prova, inclusive na contagem. Se o anfitrião sair de vez, escolham um único convidado para clicar em **Assumir como anfitrião** após cerca de cinco segundos. Isso cria outra sala com o percurso e a modalidade. A prova é cancelada e os outros pilotos precisam entrar de novo.
 
 ### Campeonato
 
@@ -209,7 +209,7 @@ Cada PC guarda até 32 apelidos em `%LOCALAPPDATA%\RivalsMod\interface.dat.liga`
 
 ## Transferir gravações
 
-1. Em **Arcade → Fantasma → Compartilhar gravação**, exporte.
+1. Em **Início → Arcade → Fantasma → Compartilhar gravação**, exporte.
 2. Copie `%LOCALAPPDATA%\RivalsMod\interface.dat.troca.volta` para a mesma pasta do outro PC.
 3. Importe, escolha uma vaga e clique em **Copiar para a vaga escolhida**.
 
@@ -221,7 +221,7 @@ As seções abaixo são para quem está **testando o mod**. Os procedimentos sã
 
 ## Teste da física e telemetria
 
-Ative os instrumentos em **Arcade → Telemetria** e feche o menu.
+Ative os instrumentos em **Início → Arcade → Telemetria** e feche o menu.
 
 | Faça | Confira |
 | --- | --- |

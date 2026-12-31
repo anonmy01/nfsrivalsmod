@@ -1,6 +1,6 @@
 # RIVALSMOD — Futuro do projeto
 
-> Planejamento experimental | Base estável: 15.30 | Status: planejamento aprovado
+> Planejamento experimental | Base estável: 15.90 | Status: planejamento aprovado
 
 [Voltar ao README](README.md) · [Guia de pista](Mod%20menu/GUIA_14.md) · [Histórico técnico](Mod%20menu/PROGRESSO.md)
 
@@ -20,12 +20,8 @@ Expandir o RivalsMod para uma experiência multiplayer LAN completa, preservando
 
 | Versão proposta | Atualização | Escopo |
 |---|---|---|
-| 15.40 | Stability & Network Diagnostics | Validar 15.30 em dois PCs, FPS, leituras, recuperação de configurações, portas, firewall e logs |
-| 15.50 | Advanced Lobby | Perfis locais, salas, administração e histórico |
-| 15.60 | Session Recovery | Reconexão e migração de host |
-| 15.70 | Shared Statistics | Rankings, Speedwalls e estatísticas |
-| 15.80 | Native LAN Research | Blaze, Fire2, TDF, DirtySDK e compatibilidade |
-| 15.90 | Native LAN Alpha | Prova de conceito entre dois PCs, condicionada à pesquisa |
+| 15.90 | Publicada | [LAN própria e menu compacto](Mod%20menu/docs/LAN_1590.md). Inclui diagnóstico, perfis, lobby, retomada manual e estatísticas |
+| Em pesquisa | Native LAN | Sessão nativa com veículos físicos e colisões, sem versão confirmada |
 | 16.00 | LAN 5.0 | Consolidar somente recursos validados; Native LAN opcional se viável |
 | 16.50 | Interface 4.0 | Redesign, HUD e gerenciamento de servidores |
 | 17.00 | Telemetry Evolution | Telemetria avançada e registros |
@@ -36,7 +32,7 @@ Expandir o RivalsMod para uma experiência multiplayer LAN completa, preservando
 | 19.50 | Competitive Edition | Competições e campeonatos |
 | 20.00 | Next Generation | Arquitetura, testes, distribuição e estabilidade |
 
-A numeração concilia os roadmaps discutidos; pode mudar após aprovação. Pesquisa nativa começa em paralelo desde 15.40. Nenhuma versão futura tem lançamento garantido.
+A 15.90 publicada consolidou as etapas previstas de 15.40 a 15.70 e a pesquisa de viabilidade da 15.80. A prova de conceito nativa continua pendente.
 
 ## Native LAN
 
@@ -227,7 +223,7 @@ Reorganizar módulos, reduzir dependências, simplificar alvos históricos CMake
 
 ## Testes e regras
 
-- Base 15.30 preservada; NFS14.exe 1.4.0.0 x64. Segundo PC ainda precisa validar a versão conforme histórico consultado.
+- Base 15.90 aprovada pelo jogador para NFS14.exe 1.4.0.0 x64. A quantidade de computadores usados na validação não foi informada.
 - Aprovar escopo, criar backup e branch isolada, compilar Release x64, executar testes automatizados e validar individualmente.
 - Testar em pista e em dois PCs; simulações não equivalem a testes reais. Medir FPS com F1 e sem DLL, CPU, memória, latência e perda de pacotes.
 - Testar conexão, vagas simultâneas, pacotes inválidos, reconexão, migração, persistência, colisões e sessões prolongadas conforme escopo.

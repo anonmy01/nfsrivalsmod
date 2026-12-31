@@ -1,14 +1,12 @@
-> **Branch experimental de LAN 15.90.** [Baixar alfa](RivalsMod-15.90-alpha.zip) · [Instalação e limites](Mod%20menu/docs/LAN_1590_ALPHA.md). A projeção 3D não tem colisão. A documentação abaixo e o arquivo RivalsMod.zip são da versão estável 15.30.
-
 <div align="center">
 
 # RIVALSMOD
 
-**NEED FOR SPEED RIVALS · PC MOD · LAN 4.0**
+**NEED FOR SPEED RIVALS · PC MOD · 15.90**
 
 Personalize a interface, explore Redview County e dispute provas com seus amigos.
 
-![Versão](https://img.shields.io/badge/VERS%C3%83O-15.30-E63946?style=flat-square)
+![Versão](https://img.shields.io/badge/VERS%C3%83O-15.90-E63946?style=flat-square)
 ![Plataforma](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square)
 ![LAN](https://img.shields.io/badge/LAN-at%C3%A9%206%20pilotos-087F68?style=flat-square)
@@ -21,7 +19,9 @@ Personalize a interface, explore Redview County e dispute provas com seus amigos
 
 ---
 
-Menu em português para **Need for Speed Rivals no Windows x64** (`NFS14.exe`). Ajuste o HUD, acompanhe os veículos pelo radar, registre voltas e encontre outros pilotos na rede local. O **LAN 4.0** traz um novo fantasma, reconexão durante a prova e um campeonato que continua entre partidas.
+Menu em português para **Need for Speed Rivals no Windows x64**. A 15.90 traz o menu lateral compacto, salas de dois a seis pilotos, reconexão, mural de velocidade e histórico de resultados. Os carros remotos são projeções 3D sem colisão.
+
+[Guia da LAN 15.90](Mod%20menu/docs/LAN_1590.md) · [Voltar ao pacote 15.30](https://github.com/anonmy01/nfsrivalsmod/raw/3fb0cb104444673e556e2793e2073f4abe96a3cb/RivalsMod.zip)
 
 O download contém a DLL e o catálogo. Os links acompanham a branch `main`. Se o repositório estiver privado, entre no GitHub com uma conta que tenha acesso.
 
@@ -87,9 +87,9 @@ Feche o jogo, retire os dois arquivos instalados e restaure suas cópias anterio
 
 No menu:
 
-- **Interface:** posição, tamanho, cores e transparência.
-- **Veículo e radar:** alcance e filtros.
-- **Arcade:** carreira, treino de drift, gravação de fantasmas e telemetria.
+- **Ajustes** permite mudar cores, transparência, posições e ativar a janela móvel por sessão.
+- **Radar** controla alcance e filtros. **Mapa** abre a navegação. **Telemetria** reúne veículo, desempenho e dados avançados.
+- **Início** reúne Arcade, resumo e dinheiro. **LAN** abre a sala e as opções de rede.
 
 O [guia de pista](Mod%20menu/GUIA_14.md) detalha as provas e os testes.
 
@@ -110,7 +110,7 @@ Pressione **M**, arraste o mapa e use a roda ou **+ / –** para ampliar. Clique
 > [!WARNING]
 > A sala troca posição e dados da partida **sem senha e sem criptografia**. Use apenas em rede de confiança.
 
-Atualize **todos os PCs para a 15.30** para trocar estradas. As salas da 14.60 são incompatíveis. Em uma rede privada, entrem no mundo livre e abram **Insert → Sala LAN** com apelidos diferentes.
+Atualize **todos os PCs para a 15.90**. As salas são incompatíveis com a 15.30. Na mesma rede privada, entrem no mundo livre e abram **Insert → LAN** com apelidos diferentes.
 
 | Quem | O que fazer |
 | --- | --- |
@@ -159,7 +159,7 @@ cd nfsrivalsmod
 & '.\Mod menu\COMPILAR_LAN.cmd'
 ```
 
-O script detecta o Visual Studio, compila o alvo `dxgi_lan` em Release x64 e roda os testes de velocidade, sessão e LAN local. Aguarde `[OK] Testes concluidos`. A nova DLL fica em `Mod menu/build/B2V13_LAN/dxgi.dll`. A DLL da raiz continua sendo a versão publicada, e o jogo não é alterado.
+O script detecta o Visual Studio, compila o alvo `dxgi_lan` em Release x64 e roda os testes de velocidade, sessão e LAN local. Aguarde `[OK] Testes concluidos`. A nova DLL fica em `Mod menu/build/LAN_1590/dxgi.dll`. A DLL da raiz continua sendo a versão publicada, e o jogo não é alterado.
 
 Para trabalhar com um agente, abra a raiz clonada e peça para ler [a memória](Mod%20menu/MEMORIA.md) e [o progresso](Mod%20menu/PROGRESSO.md). O histórico descreve o PC de origem. Arquivos do jogo, logs brutos, backups pessoais e caches de compilação ficam fora do Git.
 
@@ -191,7 +191,7 @@ Preserve `build/gen` e `build/ESP_TESTS`. Para refazer o cache local, use uma pa
 3. Para uma nova versão, confira a versão no CMake e no catálogo antes de compilar. Depois dos testes, rode **na raiz do clone** os comandos abaixo. Eles atualizam a DLL distribuída e geram um ZIP com a DLL e o catálogo conferidos por SHA-256.
 
    ```powershell
-   Copy-Item -LiteralPath '.\Mod menu\build\B2V13_LAN\dxgi.dll' -Destination '.\dxgi.dll'
+   Copy-Item -LiteralPath '.\Mod menu\build\LAN_1590\dxgi.dll' -Destination '.\dxgi.dll'
    & '.\Mod menu\tools\empacotar.ps1' -Dll 'dxgi.dll'
    ```
 
@@ -203,7 +203,7 @@ O verificador de atualização consulta o catálogo sem login e pode ficar indis
 
 <div align="center">
 
-**RIVALSMOD · 15.30**
+**RIVALSMOD · 15.90**
 
 Projeto independente de modificação para Need for Speed Rivals.
 

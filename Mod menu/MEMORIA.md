@@ -1,8 +1,10 @@
 # Memória do projeto Rivals
 
-Atualização em 21 de dezembro de 2026 (15.30 instalada em 19/12, validada em pista pelo jogador e publicada no GitHub neste dia 21/12; a 15.20 revisada segue como rollback disponível — histórico em "Próxima retomada"). Projeto local no Windows, em `C:\Program Files (x86)\Steam\steamapps\common\Need for Speed(TM) Rivals`. Os caminhos abaixo partem dessa raiz, salvo indicação em contrário. Este resumo permite retomar o trabalho sem depender da conversa anterior.
+Atualização em 31 de dezembro de 2026. A versão estável é a 15.90 com menu compacto. Os caminhos locais partem da pasta do jogo.
 
 ## Próxima retomada
+
+**31/12/2026 — 15.90 aprovada pelo jogador como “100% funcional” para publicação na main.** Base experimental 982275a. Mantida sem recompilar a DLL instalada 2C71E9CEDE5D3AD476605520AE419D6D89DD4E687170E09F3926547D55EE8A51 e o catálogo 6F358CED6D5F33760299005EAFEAA40AD3DCA8D16831E98576A1282C632E15A3. Pacote oficial RivalsMod.zip. README, guia, progresso e planejamento atualizados. Rollback da 15.30 em 3fb0cb1 e build/LAN_1590/Restaurar-15.30.zip. Sem troca da instalação ou novo backup. O rótulo interno alpha identifica a compilação testada. Sem logs novos ou indicação de quantos PCs o jogador usou. Os testes simulados de 30/12 estão abaixo. LAN própria com projeções, sem colisão nativa.
 
 **30/12/2026 — Menu compacto instalado com o jogo fechado na 15.90 alfa.** Por solicitação do jogador, painel lateral centralizado verticalmente, com margem esquerda de 1,8%, altura de 70% e largura de referência de 35% (mínimo de 510 px quando há espaço). DLL instalada e ZIP conferidos, SHA-256 da DLL 2C71E9CEDE5D3AD476605520AE419D6D89DD4E687170E09F3926547D55EE8A51. Catálogo e HUD preservados. Backup da DLL e ZIP anteriores em backups/pre_menu_compacto_20261230_151155. Release, LAN local, sessão, velocidade, HUD, cliques nas abas, pronto, compartilhamento, mouse e F1 passaram. Prévia simulada 1280×720 em build/QA1590Menu/1280-lan.png. Sem novo log ou teste em pista. Falta retorno do jogador sobre o tamanho.
 

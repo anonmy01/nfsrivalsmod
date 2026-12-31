@@ -8,7 +8,7 @@ $files = [ordered]@{
     'dxgi.dll' = (Get-Item -LiteralPath $Dll).FullName
     'Mod menu/offsets/telemetry_catalog.ini' = (Get-Item -LiteralPath (Join-Path $root 'Mod menu/offsets/telemetry_catalog.ini')).FullName
 }
-$output = Join-Path $root 'RivalsMod-15.90-alpha.zip'
+$output = Join-Path $root 'RivalsMod.zip'
 $temporary = "$output.$([guid]::NewGuid()).tmp"
 try {
     $archive = [IO.Compression.ZipFile]::Open($temporary, 'Create')
