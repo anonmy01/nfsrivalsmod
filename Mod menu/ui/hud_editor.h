@@ -109,6 +109,12 @@ inline void Shortcuts() {
 inline void Appearance() {
 #ifdef NFSMOD_LAN
     if (ImGui::Checkbox("Janela móvel nesta sessão",&floatingMenu)) resetMenu=true;
+    if (!floatingMenu) {
+        ImGui::TextUnformatted("Tamanho do menu nesta sessão");
+        ImGui::SetNextItemWidth(-1);
+        ImGui::SliderFloat("##zoomMenu",&menuZoom,.82f,1.25f,"%.2fx",ImGuiSliderFlags_AlwaysClamp);
+    }
+    ImGui::Checkbox("Reduzir animações",&prefs.reducedMotion);
 #endif
     ImGui::Spacing();
     ImGui::AlignTextToFramePadding();
@@ -131,6 +137,11 @@ inline void Appearance() {
     if (ImGui::Button("Neon")) { prefs.accent={.8f,.58f,1,1}; prefs.police={.16f,.92f,1,1}; prefs.racer={1,.46f,.76f,1}; }
     ImGui::SameLine();
     if (ImGui::Button("Pôr do sol")) { prefs.accent={1,.64f,.33f,1}; prefs.police={.56f,.78f,1,1}; prefs.racer={1,.47f,.25f,1}; }
+    if (ImGui::Button("Gelo")) { prefs.accent={.44f,.82f,1,1}; prefs.police={.66f,.62f,1,1}; prefs.racer={1,.76f,.26f,1}; }
+    ImGui::SameLine();
+    if (ImGui::Button("Lima")) { prefs.accent={.74f,1,.35f,1}; prefs.police={.29f,.75f,1,1}; prefs.racer={1,.55f,.34f,1}; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rubi")) { prefs.accent={1,.33f,.43f,1}; prefs.police={.3f,.85f,1,1}; prefs.racer={1,.71f,.28f,1}; }
     auto picker=[](const char* label,ImVec4& color) {
         ImGui::ColorEdit3(label,&color.x,ImGuiColorEditFlags_NoInputs|ImGuiColorEditFlags_NoOptions);
     };

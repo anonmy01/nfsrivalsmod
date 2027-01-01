@@ -76,8 +76,8 @@ static void TestRadar() {
     assert(trail.count==1);
     trail.Observe(8,{0,0,-100},100,1300);
     assert(trail.count==1);
-    assert(updates::Version("; RivalsMod 16.11\r\n")>updates::Installed());
-    assert(updates::Version("; RivalsMod 16.10\n")==updates::Installed());
+    assert(updates::Version("; RivalsMod 16.21\r\n")>updates::Installed());
+    assert(updates::Version("; RivalsMod 16.20\n")==updates::Installed());
     assert(updates::Version("; RivalsMod 13.2X\n")<0 && updates::Version("404")<0);
     puts("PASS adaptive zoom, smooth turning, approach, receding, stale, identity, teleport, versions");
     club::LanProfiles p;
@@ -89,6 +89,13 @@ static void TestRadar() {
     p.Record(session,0,20261230); p.Record(session,0,20261231);
     assert(p.Valid() && p.history[1].date==20261230 && p.history[0].rank==1);
     p.selected=3; assert(!p.Valid());
+    hud::prefs.reducedMotion=true;
+    auto quiet=hud::Encode();
+    hud::prefs.reducedMotion=false;
+    assert(hud::Decode(quiet) && hud::Ease(0,1,.01f)==1);
+    hud::prefs.reducedMotion=false;
+    assert(hud::Ease(0,1,.01f)>0 && hud::Ease(0,1,.01f)<1);
+    puts("PASS 16.20 motion and preference storage");
     auto old=hud::Encode();
     old[0]=1; old[5]=0;
     assert(hud::Decode(old) && !hud::prefs.orientation && hud::prefs.edge && hud::prefs.radarPolice);

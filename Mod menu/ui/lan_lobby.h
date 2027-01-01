@@ -54,11 +54,11 @@ inline void LobbyDrivers() {
         const float y=h*.5f;
         if (!i) {
             for(float sign:{-1.f,1.f}) {
-                r.line(20,y-10,20+7*sign,y+1,hud::mint);
-                r.line(20+7*sign,y+1,20+15*sign,y-6,hud::mint);
-                r.line(20+15*sign,y-6,20+11*sign,y+10,hud::mint);
+                r.line(20,y-10,20+7*sign,y+1,hud::Accent());
+                r.line(20+7*sign,y+1,20+15*sign,y-6,hud::Accent());
+                r.line(20+15*sign,y-6,20+11*sign,y+10,hud::Accent());
             }
-            r.line(9,y+10,31,y+10,hud::mint);
+            r.line(9,y+10,31,y+10,hud::Accent());
         } else r.person(20,y);
         const float mid=r.w*.57f;
         r.d->PushClipRect(r.at(55,0),r.at(mid-57,h),true);
@@ -76,7 +76,7 @@ inline void LobbyDrivers() {
         for(float x:{-30.f,29.f}) r.d->AddCircle(pt(x,5),7.4f*r.u,paint,22,1.4f*r.u);
         stroke(-49,6,-38,8); stroke(-22,9,21,9); stroke(-17,-4,16,-5); stroke(16,-5,9,-12);
         if (driver.police) stroke(-3,-16,8,-16);
-        if (driver.ready) r.d->AddCircleFilled(r.at(mid+64,y),4*r.u,hud::mint);
+        if (driver.ready) r.d->AddCircleFilled(r.at(mid+64,y),4*r.u,hud::Accent());
         const bool mine=driver.id==room.self.id;
         int ping=(room.host || !i)?room.quality[i].Ping(GetTickCount64()):-1;
         if (mine) strcpy_s(value,"Você");
@@ -99,15 +99,18 @@ inline void RoadSwitch() {
     r.line(5,56,13,30); r.line(37,56,29,30);
     for(float y:{31.f,41.f,51.f}) r.line(21,y,21,y+5);
     r.text(59,23,32,"Compartilhar estradas");
-    r.d->AddRectFilled(r.at(r.w-69,26),r.at(r.w-1,60),shareRoads?hud::mint:IM_COL32(69,86,103,255),17*r.u);
-    r.d->AddCircleFilled(r.at(r.w-(shareRoads?18:52),43),14*r.u,IM_COL32_WHITE,28);
+    r.d->AddRectFilled(r.at(r.w-69,26),r.at(r.w-1,60),shareRoads?hud::Accent():IM_COL32(69,86,103,255),17*r.u);
+    static float knob=shareRoads?1.f:0.f;
+    knob=hud::Ease(knob,shareRoads?1.f:0.f,ImGui::GetIO().DeltaTime);
+    r.d->AddCircleFilled(r.at(r.w-52+34*knob,43),14*r.u,IM_COL32_WHITE,28);
     r.advance(42);
 }
 inline bool LobbyAction(const char* label,bool check) {
     LobbyRow r;
     const bool hit=ImGui::InvisibleButton(label,{r.w*r.u,66*r.u});
-    const auto ink=IM_COL32(3,17,23,255);
-    const auto fill=ImGui::IsItemActive()?IM_COL32(11,191,163,255):ImGui::IsItemHovered()?IM_COL32(88,255,228,255):hud::mint;
+    const auto& c=hud::prefs.accent;
+    const auto ink=(.3f*c.x+.6f*c.y+.1f*c.z)>.5f?IM_COL32(3,17,23,255):IM_COL32_WHITE;
+    const auto fill=hud::Accent(ImGui::IsItemActive()?.78f:ImGui::IsItemHovered()?1.15f:1.f);
     r.d->AddRectFilled(r.p,r.at(r.w,66),fill,14*r.u);
     ImGui::PushFont(hud::bold,38*r.u);
     const auto size=ImGui::CalcTextSize(label);

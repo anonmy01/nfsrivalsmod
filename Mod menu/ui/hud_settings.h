@@ -34,7 +34,7 @@ struct Preferences {
     bool zoom=true,trails=true,rear=true,smooth=true,updates=false;
     int rows=5,opacity=76,menuOpacity=97;
     std::array<int,4> shortcuts{1,6,7,8};
-    bool notices=true;
+    bool notices=true,reducedMotion=false;
     float range=500;
     ImVec4 accent{.26f,.89f,.78f,1},police{.4f,.70f,1,1},racer{1,.82f,.35f,1};
     float menuWidth=874,menuHeight=594,menuX=.5f,menuY=.5f;
@@ -43,8 +43,16 @@ inline Preferences prefs;
 inline bool editing=false, resetMenu=false;
 inline ImFont *regular=nullptr,*bold=nullptr,*wordmark=nullptr;
 inline bool floatingMenu=false,closeMenu=false;
-inline float menuScale=1.f;
-inline constexpr ImU32 mint=IM_COL32(20,241,204,255);
+inline float menuScale=1.f,menuZoom=1.f;
+inline ImU32 Accent(float factor=1.f) {
+    auto c=prefs.accent;
+    c.x*=factor; c.y*=factor; c.z*=factor;
+    return ImGui::ColorConvertFloat4ToU32(c);
+}
+inline float Ease(float current,float target,float dt) {
+    if (prefs.reducedMotion) return target;
+    return current+(target-current)*(1.f-std::exp(-16.f*std::clamp(dt,0.f,.3f)));
+}
 inline constexpr ImU32 rule=IM_COL32(157,185,204,123);
 inline void LoadFonts() {
     auto* fonts=ImGui::GetIO().Fonts;
@@ -97,7 +105,7 @@ inline Record Encode() {
     const int radarOptions=prefs.orientation | (prefs.radarPolice<<2) | (prefs.radarRacers<<3) |
         (prefs.radarOthers<<4) | (prefs.edge<<5) | (prefs.expandNear<<6) | (prefs.mirror<<7) |
         (prefs.zoom<<8) | (prefs.trails<<9) | (prefs.rear<<10) | (prefs.smooth<<11) | (prefs.updates<<12);
-    int options=radarOptions | (prefs.notices<<29);
+    int options=radarOptions | (prefs.notices<<29) | (prefs.reducedMotion<<30);
     for (int slot=0;slot<4;++slot) options|=prefs.shortcuts[slot]<<(13+4*slot);
     Record record{4,prefs.performance,prefs.list,prefs.radar,prefs.health,options,prefs.rows,prefs.opacity,prefs.menuOpacity,
         int(prefs.range),int(Tint(prefs.accent)),int(Tint(prefs.police)),int(Tint(prefs.racer)),
@@ -119,6 +127,7 @@ inline bool Decode(const Record& record) {
         keys[slot]=key;
     }
     prefs.shortcuts=keys;
+    prefs.reducedMotion=record[0]>=4 && (record[5]&(1<<30));
     prefs.notices=record[0]<4 || (record[5]&(1<<29));
     auto fixed=[](int value){return std::clamp(value,0,10000)*.0001f;};
     auto color=[](int value){return ImGui::ColorConvertU32ToFloat4(ImU32(value)|IM_COL32_A_MASK);};

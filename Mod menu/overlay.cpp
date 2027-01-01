@@ -204,8 +204,8 @@ void DrawOverlayWindow() {
     if (docked) {
         const float margin=view->WorkSize.x*.018f;
         const float width=std::min(view->WorkSize.x-2*margin,
-            std::clamp(view->WorkSize.x*.35f,510.f,std::max(510.f,view->WorkSize.y*.70f)));
-        const float height=view->WorkSize.y*.70f;
+            std::clamp(view->WorkSize.x*.35f*menuZoom,510.f,std::max(510.f,view->WorkSize.y*.70f*menuZoom)));
+        const float height=view->WorkSize.y*.70f*menuZoom;
         menuScale=std::clamp(std::min(width/803.f,height/895.f),.61f,1.65f);
         const float u=menuScale;
         ImGui::SetNextWindowPos({view->WorkPos.x+margin,view->WorkPos.y+(view->WorkSize.y-height)*.5f});
@@ -220,7 +220,7 @@ void DrawOverlayWindow() {
         draw->AddLine({p.x+39*u,p.y+111*u},{p.x+width-42*u,p.y+111*u},rule);
         for (int i=0;i<2;++i) {
             const float x=p.x+(49+19*i)*u,y=p.y+41*u;
-            draw->AddQuadFilled({x,y+33*u},{x+19*u,y},{x+31*u,y},{x+12*u,y+33*u},mint);
+            draw->AddQuadFilled({x,y+33*u},{x+19*u,y},{x+31*u,y},{x+12*u,y+33*u},Accent());
         }
         const int first=draw->VtxBuffer.Size;
         draw->AddText(wordmark?wordmark:ImGui::GetFont(),29*u,{p.x+110*u,p.y+36*u},IM_COL32_WHITE,"RIVALSMOD");
@@ -228,7 +228,7 @@ void DrawOverlayWindow() {
             float& x=draw->VtxBuffer[i].pos.x;
             x+=(x-p.x-110*u)*.34f;
         }
-        draw->AddText(regular?regular:ImGui::GetFont(),26*u,{p.x+110*u,p.y+67*u},IM_COL32(210,220,229,255),"16.10");
+        draw->AddText(regular?regular:ImGui::GetFont(),26*u,{p.x+110*u,p.y+67*u},IM_COL32(210,220,229,255),"16.20");
         ImGui::SetCursorPos({width-89*u,31*u});
         ImGui::PushStyleColor(ImGuiCol_Button,IM_COL32(0,0,0,0));
         ImGui::PushStyleColor(ImGuiCol_Text,IM_COL32(0,0,0,0));

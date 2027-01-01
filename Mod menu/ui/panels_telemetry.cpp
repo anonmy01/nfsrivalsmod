@@ -413,11 +413,14 @@ void DrawNavigationItem(const char* label,Page page) {
         (page==Page::Vehicle && (g_page==Page::Advanced || g_page==Page::Performance));
     if (ImGui::InvisibleButton(label,{w,68*u})) g_page=page;
     auto* d=ImGui::GetWindowDrawList();
-    if (active || ImGui::IsItemHovered()) {
-        const auto a=IM_COL32(26,232,207,active?65:31);
-        const auto b=IM_COL32(26,232,207,0);
+    static std::array<float,10> highlights{};
+    auto& level=highlights[int(page)];
+    level=hud::Ease(level,active?1.f:ImGui::IsItemHovered()?.5f:0.f,ImGui::GetIO().DeltaTime);
+    if (level>.01f) {
+        const auto a=hud::Tint(hud::prefs.accent,.28f*level);
+        const auto b=hud::Tint(hud::prefs.accent,0);
         d->AddRectFilledMultiColor(p,{p.x+w,p.y+68*u},a,b,b,a);
-        if (active) d->AddRectFilled(p,{p.x+6*u,p.y+68*u},hud::mint,4*u);
+        if (active) d->AddRectFilled(p,{p.x+6*u,p.y+68*u},hud::Accent(),4*u);
     }
     auto pt=[&](float x,float y){return ImVec2(p.x+(40+x)*u,p.y+(34+y)*u);};
     const ImU32 ink=IM_COL32(250,252,255,255);
@@ -634,7 +637,7 @@ void DrawTelemetryPanel() {
     static Page previous=g_page;
     static double changed=-1;
     if (previous!=g_page) {previous=g_page;changed=ImGui::GetTime();}
-    const float fade=std::clamp(float((ImGui::GetTime()-changed)/.16),0.f,1.f);
+    const float fade=hud::prefs.reducedMotion?1.f:std::clamp(float((ImGui::GetTime()-changed)/.16),0.f,1.f);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha,.65f+.35f*fade);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY()+6*(1-fade));
     if (g_page!=Page::Lan) {
