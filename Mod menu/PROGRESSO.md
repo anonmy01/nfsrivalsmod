@@ -1,6 +1,8 @@
 # RivalsMod — progresso e próximos passos
 
-**31 de dezembro de 2026 · Versão estável 15.90** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
+**1º de janeiro de 2027 · Versão estável 16.40** · [Memória e histórico técnico](MEMORIA.md) · [Guia de pista](GUIA_14.md)
+
+**16.40 aprovada pelo jogador em 01/01.** A série reúne LAN 5.0, salas nomeadas, temas, gráficos, recordes e GPS com locais salvos. [Guia da versão](VERSOES_16.md).
 
 **15.90 aprovada pelo jogador em 31/12.** Menu lateral compacto, perfis LAN, controle de vagas, diagnóstico, retomada manual de sala, estatísticas e projeção suavizada. [Guia da versão](docs/LAN_1590.md). A sessão nativa com colisões segue em pesquisa.
 

@@ -1,6 +1,6 @@
 # RivalsMod 16.00 a 16.40
 
-As cinco versões são cumulativas. A branch dev/16.40 é para desenvolvimento. A instalação local continua na 15.90. O alerta do Defender sobre o ZIP anterior ainda precisa ser esclarecido. Mantenha o arquivo em quarentena.
+A 16.40 reúne as cinco atualizações abaixo. Use a mesma versão em todos os computadores da sala.
 
 ## 16.00 — LAN 5.0
 A posição dos pilotos no radar e na visualização 3D usa a mesma interpolação. O tempo de suavização se adapta ao intervalo e à variação entre pacotes. A lista da sala mostra essas medidas. A representação remota continua sendo a do mod.
@@ -20,4 +20,4 @@ Em **Mapa → GPS e exploração**, use **Salvar aqui** ao visitar uma oficina o
 **Explorar fim de trecho** procura a ponta conectada mais próxima a pelo menos 150 m. Ela pode ser um beco sem saída. A quilometragem soma os trechos únicos do mapa, inclusive os compartilhados.
 
 ## Validação
-Em Windows x64 com Visual Studio C++, SDK do Windows e CMake, COMPILAR_LAN.cmd compila em build/LAN_1640 e executa testes de velocidade, sessão e LAN. Os testes locais usam dados simulados, renderização DirectX e rede de loopback. Ainda falta conferir em pista com dois PCs, inclusive perda de conexão, troca de sala e orientação do GPS.
+Em Windows x64 com Visual Studio C++, SDK do Windows e CMake, COMPILAR_LAN.cmd compila em build/LAN_1640 e executa testes de velocidade, sessão e LAN. Os testes locais usam dados simulados, renderização DirectX e rede de loopback. O jogador confirmou o funcionamento da 16.40. Não houve registro separado de cada cenário em dois PCs.

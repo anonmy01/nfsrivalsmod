@@ -1,8 +1,14 @@
 # Memória do projeto Rivals
 
-Atualização em 1 de janeiro de 2027. A versão estável é a 15.90 com menu compacto. Os caminhos locais partem da pasta do jogo.
+Atualização em 1 de janeiro de 2027. Versão estável instalada 16.40. Os caminhos locais partem da pasta do jogo.
 
 ## Próxima retomada
+
+**01/01/2027 — 16.40 aprovada pelo jogador para publicação.** Relato geral de funcionamento, sem log novo nem confirmação individual dos cenários em dois PCs. Pacote novo gerado a partir da compilação instalada, DLL e catálogo verificados. Defender sem detecção no novo ZIP. SHA-256 93635052D29C46B439C21209BA7FEE6B281314BFD7C0D279C951A15AA178E998. O alerta do ZIP anterior permanece inconclusivo. Preservar quarentena e backup. Incluir notas a cada publicação em CHANGELOG.md, README e tag anotada.
+
+**01/01/2027 19h44 — 16.40 instalada para teste a pedido do jogador.** Backup verificado da DLL e catálogo 15.90 em `Mod menu/backups/15.90-antes-16.40-20270101-194420`. SHA-256 da dxgi.dll instalada igual ao build/LAN_1640 (A6499120409885F0EAC81C76F867DB82354FA05EFC6A0B1C04CE5F964F75E143). Somente a versão do cabeçalho do catálogo mudou, atributo de leitura restaurado. Defender ativo sem detecção na análise da nova DLL. ZIP anterior mantido em quarentena. Branch dev/16.40 confirmada em d94f793. Sem execução do jogo ou novo log. Aguardando teste do jogador, incluindo arrastar o menu e LAN em dois PCs.
+
+**01/01/2027 — Relato do jogador.** Tudo o que testou funcionou, exceto arrastar o menu principal (baixa prioridade). Versão do teste não informada. Conferência posterior por SHA-256 nesta instalação confirmou que dxgi.dll da raiz coincide com build/LAN_1590 e difere de build/LAN_1640. A validação da 16.40 em jogo segue pendente. Nenhuma alteração na instalação.
 
 **01/01/2027 — Série 16.00 a 16.40 em desenvolvimento, branch dev/16.40.** Consulte VERSOES_16.md. Cinco etapas cumulativas de LAN, recuperação de sala, interface, telemetria e GPS. Compilação isolada em build/LAN_1640/dxgi.dll. Instalação e catálogo ativos continuam 15.90, sem troca de arquivos do jogo, sem novo backup ou ZIP. O alerta Phonzy do pacote anterior continua inconclusivo. Manter quarentena. Publicação da série somente em fontes, testes e documentação.
 

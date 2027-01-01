@@ -8,6 +8,10 @@ Leia `MEMORIA.md` nesta pasta ao retomar o projeto. Comece por “Próxima retom
 
 O pedido de 15/12/2026 inclui manter `anonmy01/nfsrivalsmod` privado atualizado a cada entrega solicitada. Consulte a seção “Publicação no GitHub” da memória. Confira as alterações remotas antes de editar e preserve as mudanças dos dois computadores. Inclua fontes, testes e documentação pertinentes. Atualize os arquivos de instalação ao entregar uma nova versão. Confirme o envio e informe o que ficou pendente. A lista de ideias continua sendo apenas contexto.
 
+## Notas de atualização
+
+A cada publicação, escreva uma nota em português no início de CHANGELOG.md na raiz do repositório publicado. Inclua versão, data, mudanças percebidas pelo jogador e instruções de atualização quando necessárias. Preserve as notas anteriores, destaque as novidades no README e use o resumo na tag anotada. Evite listas de commits e seções vazias.
+
 ## Regra para subagentes
 
 Ao criar qualquer subagente para este projeto, omita sempre os campos `model` e `provider`. Deixe que o subagente herde a rota de modelo da sessão principal.
