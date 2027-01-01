@@ -366,7 +366,83 @@ void DrawSelectedDetails(const esp::Entity& selected,const esp::Snapshot& live) 
 }
 #endif
 
+#ifdef NFSMOD_ESP_LIVE
+void DriveCharts() {
+    if (ImGui::CollapsingHeader("Gráficos ao vivo",ImGuiTreeNodeFlags_DefaultOpen)) {
+        const auto& history=VehicleSession().recent;
+        if (history.count<2) ImGui::TextDisabled("Aguardando amostras contínuas na pista.");
+        else {
+            const auto& end=history.Get(history.count-1);
+            ImGui::Text("Últimos %.1f s    Média %.1f km/h",(end.at-history.Get(0).at)*.001,history.Mean());
+            const float width=std::max(180.f,ImGui::GetWindowWidth()-ImGui::GetStyle().WindowPadding.x*2-12);
+            for(int series=0;series<2;++series) {
+                float extent=series?4.f:120.f;
+                for(int i=0;i<history.count;++i) {
+                    const auto& s=history.Get(i);
+                    if (!series || s.measured) extent=std::max(extent,series?std::abs(s.acceleration):s.speed);
+                }
+                auto* d=ImGui::GetWindowDrawList();
+                const auto color=series?IM_COL32(255,184,95,255):hud::Accent();
+                if (!series) ImGui::Text("Velocidade   %.1f km/h",end.speed);
+                else if (end.measured) ImGui::Text("Aceleração   %+.2f m/s²    %+.2f g",end.acceleration,end.acceleration/9.80665f);
+                else ImGui::TextDisabled("Aceleração indisponível");
+                const auto origin=ImGui::GetCursorScreenPos();
+                ImGui::Dummy({width,74});
+                d->AddRectFilled(origin,{origin.x+width,origin.y+74},IM_COL32(29,44,58,195),5);
+                const float baseline=origin.y+(series?37:69);
+                d->AddLine({origin.x,baseline},{origin.x+width,baseline},hud::rule);
+                ImVec2 previous{};
+                bool valid=false;
+                const auto span=end.at-history.Get(0).at;
+                for(int i=0;i<history.count;++i) {
+                    const auto& s=history.Get(i);
+                    const float x=origin.x+width*float(s.at-history.Get(0).at)/float(span);
+                    const float y=baseline-(series?32.f*s.acceleration:64.f*s.speed)/extent;
+                    if (series && !s.measured) {valid=false;continue;}
+                    if (valid) d->AddLine(previous,{x,y},color,2);
+                    previous={x,y}; valid=true;
+                }
+                if (ImGui::IsItemHovered()) {
+                    const auto cursor=ImGui::GetMousePos().x-origin.x;
+                    const auto t=history.Get(0).at+std::uint64_t(std::clamp(cursor/width,0.f,1.f)*float(span));
+                    int i=0; while (i+1<history.count && history.Get(i+1).at<=t) ++i;
+                    const auto& s=history.Get(i);
+                    if (!series || s.measured) ImGui::SetTooltip("Há %.1f s   %.2f %s",(end.at-s.at)*.001,
+                        series?s.acceleration:s.speed,series?"m/s²":"km/h");
+                }
+            }
+        }
+    }
+    if (ImGui::CollapsingHeader("Comparar recordes por modelo")) {
+        static int metric=0;
+        ImGui::SetNextItemWidth(-1);
+        ImGui::Combo("##recordMetric",&metric,"Velocidade máxima\0Zero a 100\0Zero a 200\0De 100 a 200\0Frenagem 100 a 0\0");
+        auto score=[&](const auto& row) {
+            const unsigned values[]={row.topSpeedDeciKmh,row.zeroToHundredMs,row.zeroToTwoHundredMs,
+                row.hundredToTwoHundredMs,row.brakingCentimeters};
+            return values[metric];
+        };
+        auto rows=Records().entries;
+        std::stable_sort(rows.begin(),rows.end(),[&](const auto& a,const auto& b){
+            return metric?score(a)<score(b):score(a)>score(b);
+        });
+        unsigned first=0,rank=0;
+        for(const auto& row:rows) if (row.model[0] && score(row)) {
+            const auto value=score(row);
+            if (!first) first=value;
+            const double unit=!metric?.1:metric==4?.01:.001;
+            ImGui::TextWrapped("%u. %s   %.3f %s   (%+.3f)",++rank,row.model,value*unit,!metric?"km/h":metric==4?"m":"s",
+                (double(value)-first)*unit);
+        }
+        if (!rank) ImGui::TextDisabled("Nenhuma marca nesta categoria.");
+        else ImGui::TextDisabled("Diferença em relação ao primeiro lugar.");
+    }
+}
+#endif
 void DrawVehiclePage(const Snapshot* snapshot) {
+#ifdef NFSMOD_ESP_LIVE
+    DriveCharts();
+#endif
     ImGui::Text("Veículo e radar");
     ImGui::TextDisabled("F%d lista de proximidade | F%d diagnóstico | F%d desempenho",hud::prefs.shortcuts[1],hud::prefs.shortcuts[2],hud::prefs.shortcuts[3]);
     ImGui::Separator();

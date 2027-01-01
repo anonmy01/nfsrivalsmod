@@ -16,6 +16,13 @@ static void Sample(VehicleSessionTelemetry& session, Snapshot& snapshot,
 }
 
 int main() {
+    RecentDrive plot;
+    for (unsigned i=0;i<=400;++i) plot.Add({100*i,float(i),0,false});
+    assert(plot.count==301 && plot.Get(0).at==10000 && plot.Mean()==250);
+    plot.Add({40001,999,0,false});
+    assert(plot.Get(300).speed==400);
+    plot.Clear(); assert(!plot.count);
+    puts("OK 16.30: history limit, average and sample spacing");
     VehicleSessionTelemetry session;
     Snapshot snapshot;
     snapshot.managerIdentity = 10;

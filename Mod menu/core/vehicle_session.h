@@ -2,11 +2,38 @@
 
 #include "../modules/esp_service.h"
 #include <cmath>
+#include <array>
 #include <cstdint>
 
 namespace nfsmod::esp {
+struct RecentDrive {
+    struct Sample { std::uint64_t at; float speed,acceleration; bool measured; };
+    static constexpr int capacity=301;
+    std::array<Sample,capacity> data{};
+    int head=0,count=0;
+    const Sample& Get(int i) const { return data[(head+capacity-count+i)%capacity]; }
+    void Clear() { head=count=0; }
+    void Add(Sample sample) {
+        if (count) {
+            const auto last=Get(count-1).at;
+            if (sample.at<=last || sample.at-last<100) return;
+            while (count && sample.at-Get(0).at>30000) --count;
+        }
+        data[head]=sample;
+        head=(head+1)%capacity;
+        if (count<capacity) ++count;
+    }
+    double Mean() const {
+        if (count<2) return count?Get(0).speed:0;
+        double area=0;
+        for(int i=1;i<count;++i)
+            area+=(Get(i-1).speed+Get(i).speed)*.5*double(Get(i).at-Get(i-1).at);
+        return area/double(Get(count-1).at-Get(0).at);
+    }
+};
 class VehicleSessionTelemetry {
 public:
+    RecentDrive recent;
     bool speedValid = false;
     bool maximumSpeedValid = false;
     bool accelerationValid = false;
@@ -30,6 +57,7 @@ public:
     void Reset() { *this = VehicleSessionTelemetry{}; }
 
     void MarkUnavailable() {
+        recent.Clear();
         speedValid = false;
         BreakContinuity();
         sampleAt_ = 0;
@@ -118,6 +146,8 @@ private:
 
         if (running_ && continuous) RecordThresholds(previousSpeed, speedKmh, previousAt, entity.observedAt);
         UpdateBraking(previousSpeed, speedKmh, previousAt, entity.observedAt, continuous);
+        if (!continuous) recent.Clear();
+        recent.Add({entity.observedAt,speedKmh,float(accelerationMetersPerSecondSquared),accelerationValid});
         sampleAt_ = entity.observedAt;
         previousSpeedKmh_ = speedKmh;
     }
