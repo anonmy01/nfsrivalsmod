@@ -345,12 +345,12 @@ target_include_directories(dxgi_lan PRIVATE ${COMMON_INCLUDES})
 target_compile_definitions(dxgi_lan PRIVATE
     NFSMOD_QUIET_INPUT NFSMOD_TELEMETRY NFSMOD_FPS_HUD NFSMOD_HARDWARE_HUD
     NFSMOD_ESP_TEST NFSMOD_ESP_LIVE NFSMOD_LAN
-    NFSMOD_VERSAO_STR="b2v15.90-lan-alpha" NFSMOD_ALVO_STR="B2V13_LAN"
+    NFSMOD_VERSAO_STR="b2v16.00-lan-dev" NFSMOD_ALVO_STR="B2V13_LAN"
     UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(dxgi_lan PRIVATE ${CXX_FLAGS})
 target_link_libraries(dxgi_lan PRIVATE d3d11 dxguid bcrypt psapi pdh wbemuuid ole32 oleaut32 ws2_32 iphlpapi winhttp)
 set_target_properties(dxgi_lan PROPERTIES OUTPUT_NAME "dxgi"
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/build/LAN_1590")
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}/build/LAN_1600")
 
 add_executable(test_lan_race EXCLUDE_FROM_ALL tools/test_lan_race.cpp modules/lan_race.cpp)
 target_compile_options(test_lan_race PRIVATE ${CXX_FLAGS} /UNDEBUG)

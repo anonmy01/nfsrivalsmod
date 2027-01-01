@@ -76,8 +76,8 @@ static void TestRadar() {
     assert(trail.count==1);
     trail.Observe(8,{0,0,-100},100,1300);
     assert(trail.count==1);
-    assert(updates::Version("; RivalsMod 15.91\r\n")>updates::Installed());
-    assert(updates::Version("; RivalsMod 15.90\n")==updates::Installed());
+    assert(updates::Version("; RivalsMod 16.01\r\n")>updates::Installed());
+    assert(updates::Version("; RivalsMod 16.00\n")==updates::Installed());
     assert(updates::Version("; RivalsMod 13.2X\n")<0 && updates::Version("404")<0);
     puts("PASS adaptive zoom, smooth turning, approach, receding, stale, identity, teleport, versions");
     club::LanProfiles p;

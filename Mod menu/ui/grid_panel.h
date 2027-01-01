@@ -232,6 +232,10 @@ inline void RoomMenu(ghost::Options& options) {
             if (driver.id!=room.self.id && (room.host || !index)) {
                 const auto& quality=room.quality[index];
                 const auto ping=quality.Ping(GetTickCount64());
+                const auto& samples=room.motion[index];
+                if (samples.interval>0)
+                    ImGui::TextDisabled("Intervalo %.0f ms   Variação %.1f ms   Suavização %u ms",
+                        samples.interval,samples.jitter,unsigned(samples.duration));
                 if (ping>=0 && quality.Loss()>=0) ImGui::Text("Ida e volta %d ms    Perda %.1f%%",ping,quality.Loss());
             }
             if (room.self.live && room.self.id!=driver.id) {

@@ -446,7 +446,7 @@ void DrawRadarAndSelected(bool fresh,std::uint64_t now=GetTickCount64()) {
             if (club::room.Age(slot,now)>=250) { pilotTrails[slot]={}; continue; }
             const auto& row=club::room.grid.pilots[slot];
             char nick[18]; sprintf_s(nick,"%.6s",row.car.name);
-            marker(row.car.pos,row.car.police?hud::Tint(prefs.police):peerTint,nick,true,slot);
+            marker(club::profiles.smooth?club::room.Visual(slot,now):row.car.pos,row.car.police?hud::Tint(prefs.police):peerTint,nick,true,slot);
         }
         if (const auto* gate=club::NextGate()) marker(*gate,goalTint,"CP",false);
         if (club::marked) marker(club::destination,goalTint,"PIN",false);

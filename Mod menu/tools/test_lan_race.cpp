@@ -365,6 +365,14 @@ static void TestAtlas() {
     puts("OK: 3D roads, overpass, duplicate, jump, invalid data, routes, private favorites and bidirectional LAN pages");
 }
 static void TestAlpha() {
+    assert(Newer(0,0xffffffffu) && !Newer(2,2) && !Newer(1,2) && !Newer(0x80000000u,0));
+    Room::Blend filter;
+    Driver sample; sample.live=1; sample.id=1;
+    for (Tick t:{100,133,166,240,250}) filter.Push(sample,t);
+    assert(filter.jitter>0 && filter.duration<=80 && filter.interval>25);
+    filter.Push(sample,500);
+    assert(!filter.duration && !filter.jitter);
+    puts("OK 16.00: sequence wrap, stale and variable cadence");
     Grid g;
     g.room=88; g.capacity=2; g.pilots[0].car.id=1;
     assert(g.Valid() && g.Admission());

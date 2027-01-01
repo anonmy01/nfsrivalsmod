@@ -1,4 +1,4 @@
-param([string]$Dll = 'Mod menu/build/LAN_1590/dxgi.dll')
+param([string]$Dll = 'Mod menu/build/LAN_1600/dxgi.dll')
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem

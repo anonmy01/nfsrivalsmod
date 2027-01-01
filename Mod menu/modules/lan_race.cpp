@@ -134,7 +134,7 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (slot<0 && grid.Admission()) slot=grid.Find(0);
             if (slot<=0) continue;
             auto& channel=channels[slot];
-            if (channel.at && (channel.ip!=ip || channel.port!=origin || packet.sequence<=channel.sequence)) continue;
+            if (channel.at && (channel.ip!=ip || channel.port!=origin || !Newer(packet.sequence,channel.sequence))) continue;
             observe(slot,channel.at?packet.sequence-channel.sequence:1,packet.lastHost);
             const auto delay=unsigned(now)-packet.lastHost;
             Tick confirmed=channel.at?channel.confirmed:now;
@@ -158,7 +158,7 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
         } else if (!host && address==ip && origin==port && size==sizeof(Grid)) {
             Grid packet;
             memcpy(&packet,bytes,sizeof(packet));
-            if (!packet.Valid() || packet.room!=grid.room || packet.sequence<=grid.sequence || packet.Find(self.id)<1) continue;
+            if (!packet.Valid() || !grid.room || packet.room!=grid.room || ((seen || lostAt) && !Newer(packet.sequence,grid.sequence)) || !packet.pilots[0].car.id || packet.Find(self.id)<1) continue;
             if (packet.phase!=Lobby || packet.revision!=grid.revision) self.ready=0;
             observe(0,seen?packet.sequence-grid.sequence:1,packet.pilots[packet.Find(self.id)].car.echo);
             if (lostAt) ++reconnects;

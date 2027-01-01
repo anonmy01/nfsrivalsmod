@@ -6,6 +6,10 @@
 
 namespace nfsmod::lan {
 constexpr unsigned Seats=6;
+inline bool Newer(unsigned value,unsigned previous) {
+    const auto diff=value-previous;
+    return diff && diff<0x80000000u;
+}
 constexpr unsigned PauseLimit=15000;
 constexpr unsigned HostTimeout=1000;
 #ifdef NFSMOD_ROOM_TEST_PORT
@@ -196,6 +200,7 @@ struct Room {
         Point from{},to{},heading{};
         bool headingValid=false;
         Tick received=0,duration=0;
+        float interval=0,jitter=0;
         Point At(Tick now) const {
             if (!duration || now<received || now-received>=duration) return to;
             const float t=float(now-received)/float(duration);
@@ -207,7 +212,7 @@ struct Room {
             if (!car.live) { *this={}; return; }
             const auto dt=now-received;
             const bool blend=id==car.id && received && dt<150 && Distance(to,car.pos)<30;
-            if (!blend) headingValid=false;
+            if (!blend) {headingValid=false; interval=jitter=0;}
             else {
                 const auto distance=Distance(car.pos,to);
                 if (distance>.15f && distance<.5f+.42f*float(dt)) {
@@ -217,7 +222,12 @@ struct Room {
             }
             from=blend?At(now):car.pos;
             id=car.id; to=car.pos; received=now;
-            duration=blend?std::clamp<Tick>(dt,16,65):0;
+            if (blend && dt) {
+                if (!interval) interval=float(dt);
+                jitter+=.2f*(std::abs(float(dt)-interval)-jitter);
+                interval+=.15f*(float(dt)-interval);
+            }
+            duration=blend?Tick(std::clamp(interval+jitter*.5f,16.f,80.f)):0;
         }
     };
     std::array<Blend,Seats> motion{};
