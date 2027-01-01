@@ -364,6 +364,29 @@ static void TestAtlas() {
     host.Close(); guest.Close();
     puts("OK: 3D roads, overpass, duplicate, jump, invalid data, routes, private favorites and bidirectional LAN pages");
 }
+static void TestRestart() {
+    Room host,peer;
+    constexpr unsigned short port=39848;
+    assert(!host.Open(true,321,port) && !peer.Open(false,322,0));
+    strcpy_s(host.title,"Serra");
+    assert(peer.Direct("127.0.0.1"));
+    auto tick=[&](Tick t) {
+        host.Pump(t,port); peer.Pump(t,port);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    };
+    for (Tick t=1000;t<2000;t+=50) tick(t);
+    assert(peer.seen && !strcmp(peer.found.name,"Serra"));
+    host.Close();
+    assert(!host.Open(true,411,port));
+    for (Tick t=2000;t<6500;t+=50) tick(t);
+    assert(peer.lostAt && peer.grid.room==321 && peer.replacement.room==411);
+    assert(!peer.AcceptReplacement(11000));
+    assert(peer.AcceptReplacement(6500) && !peer.self.ready);
+    for (Tick t=6500;t<7400;t+=50) tick(t);
+    assert(peer.seen && peer.grid.room==411 && peer.restarts==1);
+    host.Close();peer.Close();
+    puts("OK 16.10: named rooms and confirmed recovery after host restart");
+}
 static void TestAlpha() {
     assert(Newer(0,0xffffffffu) && !Newer(2,2) && !Newer(1,2) && !Newer(0x80000000u,0));
     Room::Blend filter;
@@ -421,7 +444,7 @@ static void TestAlpha() {
     puts("OK: LAN 15.90 admission, stats, interpolation, reconnect, takeover and rejoin");
 }
 int main() {
-    TestAlpha();
+    TestAlpha(); TestRestart();
     TestAtlas();
     TestGrid(); TestRoomRecovery(); TestCareer();
     TestDriving();

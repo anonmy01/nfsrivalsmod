@@ -228,7 +228,7 @@ void DrawOverlayWindow() {
             float& x=draw->VtxBuffer[i].pos.x;
             x+=(x-p.x-110*u)*.34f;
         }
-        draw->AddText(regular?regular:ImGui::GetFont(),26*u,{p.x+110*u,p.y+67*u},IM_COL32(210,220,229,255),"16.00");
+        draw->AddText(regular?regular:ImGui::GetFont(),26*u,{p.x+110*u,p.y+67*u},IM_COL32(210,220,229,255),"16.10");
         ImGui::SetCursorPos({width-89*u,31*u});
         ImGui::PushStyleColor(ImGuiCol_Button,IM_COL32(0,0,0,0));
         ImGui::PushStyleColor(ImGuiCol_Text,IM_COL32(0,0,0,0));

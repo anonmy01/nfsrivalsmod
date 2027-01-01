@@ -179,7 +179,20 @@ struct Room {
     Driver self{};
     bool host=false;
     unsigned address=0,offer=0,serial=0;
-    Beacon found{};
+    Beacon found{},replacement{};
+    char title[16]{};
+    Tick probeAt=0,replacementAt=0;
+    const char* DisplayName() const { return title[0]?title:self.name; }
+    bool AcceptReplacement(Tick now) {
+        if (host || !lostAt || !address || seen || !replacement.room ||
+            replacement.room==grid.room || now-replacementAt>3200) return false;
+        const auto candidate=replacement;
+        Join(address,candidate.room);
+        found=candidate;
+        ++restarts;
+        return true;
+    }
+    unsigned restarts=0;
     Tick seen=0,sent=0,advertised=0,start=0,lastStep=0;
     unsigned pauseUsed=0;
     unsigned sentPackets=0,receivedPackets=0,errors=0,reconnects=0;

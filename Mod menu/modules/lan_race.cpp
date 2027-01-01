@@ -64,7 +64,7 @@ int Room::TakeOver(Tick now,unsigned short port) {
     return 0;
 }
 void Room::Join(unsigned ip,unsigned room) {
-    motion={}; lostAt=0;
+    motion={}; lostAt=probeAt=replacementAt=0; replacement={};
     sync={}; sharedAt=0;
     address=ip; grid={}; grid.room=room; self.ready=0; seen=sent=0; quality={};
 }
@@ -125,7 +125,7 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (packet.magic!=JoinPacket{}.magic || !packet.car.id || !packet.car.Valid()) continue;
             if (!packet.room && grid.Admission()) {
                 Beacon reply; reply.room=grid.room; reply.mode=grid.mode; reply.capacity=grid.mode==Match?2:grid.capacity; reply.count=grid.Count();
-                memcpy(reply.name,self.name,sizeof(reply.name));
+                memcpy(reply.name,DisplayName(),sizeof(reply.name));
                 sendPacket(ip,origin,reply);
                 continue;
             }
@@ -146,11 +146,15 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             if (grid.phase!=Lobby) packet.car.police=driver.police;
             driver=packet.car;
             motion[slot].Push(driver,now);
-        } else if (!host && (!address || (address==ip && !grid.room)) && origin==port && size==sizeof(Beacon)) {
+        } else if (!host && (!address || (address==ip && (!grid.room || lostAt))) && origin==port && size==sizeof(Beacon)) {
             Beacon packet;
             memcpy(&packet,bytes,sizeof(packet));
             if (packet.magic==Beacon{}.magic && packet.room && !packet.name[15] && packet.mode<=Match &&
                 packet.capacity>=2 && packet.capacity<=Seats && packet.count && packet.count<packet.capacity) {
+                if (lostAt) {
+                    if (packet.room!=grid.room) { replacement=packet; replacementAt=now; }
+                    continue;
+                }
                 List(ip,packet,now);
                 found=packet; offer=ip; advertised=now;
                 if (address) Join(ip,packet.room);
@@ -163,7 +167,7 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
             observe(0,seen?packet.sequence-grid.sequence:1,packet.pilots[packet.Find(self.id)].car.echo);
             if (lostAt) ++reconnects;
             for (unsigned i=0;i<Seats;++i) motion[i].Push(packet.pilots[i].car,now);
-            lostAt=0; grid=packet; seen=now;
+            lostAt=0; replacement={}; grid=packet; seen=now;
         }
     }
     if (host) {
@@ -208,12 +212,20 @@ void Room::Pump(Tick now,unsigned short port,roads::Atlas* atlas) {
         }
         if (grid.Admission() && now-advertised>=1000) {
             Beacon packet; packet.room=grid.room; packet.mode=grid.mode; packet.capacity=grid.mode==Match?2:grid.capacity; packet.count=grid.Count();
-            memcpy(packet.name,self.name,sizeof(packet.name));
+            memcpy(packet.name,DisplayName(),sizeof(packet.name));
             sendPacket(port==39715?INADDR_BROADCAST:htonl(INADDR_LOOPBACK),port+1,packet); advertised=now;
         }
     } else {
         for (auto& item:listings) if (item.ip && now-item.at>3200) item={};
         if (now-advertised>3200) offer=0;
+        if (replacement.room && now-replacementAt>3200) replacement={};
+        // Preserve the original endpoint and race while checking for a restarted host.
+        if (lostAt && address && now-lostAt>=2000 && now-probeAt>=1500) {
+            JoinPacket probe;
+            probe.car=self;
+            sendPacket(address,port,probe);
+            probeAt=now;
+        }
         if (seen && now-seen>=HostTimeout) {
             lostAt=now; seen=0; self.ready=0; quality={};
             if (grid.phase==Lobby) for (auto& row:grid.pilots) row.car.live=row.car.ready=0;

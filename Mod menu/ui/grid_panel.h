@@ -76,7 +76,7 @@ inline void LanSettings() {
 inline void RoomMenu(ghost::Options& options) {
     auto& grid=room.grid;
     static std::string addresses=lan::LocalAddresses();
-    static char manual[16]{};
+    static char manual[16]{},title[16]{},search[16]{};
     const bool joined=room.Active() && (room.host || room.seen);
     const float u=hud::menuScale;
     LobbyTitle(joined);
@@ -136,10 +136,12 @@ inline void RoomMenu(ghost::Options& options) {
         ImGui::SetNextItemWidth(160);
         if (ImGui::InputText("Apelido da carreira",season.data.name,sizeof(season.data.name))) season.dirty=true;
         if (ImGui::IsItemDeactivatedAfterEdit()) Flush(GetTickCount64(),true);
+        ImGui::InputTextWithHint("Sala","Nome opcional",title,sizeof(title));
         auto open=[](bool host) {
             LARGE_INTEGER counter{};
             QueryPerformanceCounter(&counter);
             roomError=room.Open(host,counter.LowPart^GetCurrentProcessId());
+            if (!roomError && host) strcpy_s(room.title,title);
             rewarded=0;
             if (!roomError) hud::prefs.radar=true;
         };
@@ -157,10 +159,11 @@ inline void RoomMenu(ghost::Options& options) {
     if (!joined) settings();
     if (!room.host && !room.address) {
         if (room.offer) {
-            for (const auto& row:room.listings) if (row.ip) {
+            ImGui::InputTextWithHint("##busca","Filtrar por nome",search,sizeof(search));
+            for (const auto& row:room.listings) if (row.ip && (!search[0] || strstr(row.info.name,search))) {
                 ImGui::PushID(int(row.ip));
                 ImGui::Text("%s   %s   %u/%u",row.info.name,modes[row.info.mode],row.info.count,row.info.capacity);
-                if (ImGui::Button("Entrar na partida")) room.Join(row.ip,row.info.room);
+                if (ImGui::Button("Entrar na partida")) { room.found=row.info; room.Join(row.ip,row.info.room); }
                 ImGui::PopID();
             }
         } else ImGui::TextWrapped("Buscando partidas na rede local. Confira o acesso à rede privada nas portas UDP 39715 e 39716.");
@@ -169,6 +172,15 @@ inline void RoomMenu(ghost::Options& options) {
     }
     if (!room.host && !room.seen) {
         ImGui::TextWrapped(grid.phase==lan::Running?"Reconectando à prova. Mantenha a sala aberta.":"Esperando o anfitrião. A sala pode estar fechada, cheia ou em corrida.");
+        if (room.lostAt) {
+            ImGui::Text("Sem resposta há %.1f s",(GetTickCount64()-room.lostAt)*.001);
+            if (room.replacement.room) {
+                ImGui::TextWrapped("Outra sala neste IP: %s. Entrar encerra a tentativa anterior.",room.replacement.name);
+                if (ImGui::Button("Entrar na nova sala") && room.AcceptReplacement(GetTickCount64())) {
+                    rewarded=0; roomError=0; return;
+                }
+            }
+        }
         if (room.CanTakeOver(GetTickCount64())) {
             ImGui::TextWrapped("Escolham um novo anfitrião. A prova será cancelada. O percurso e o modo serão mantidos. Os demais devem entrar novamente.");
             if (ImGui::Button("Assumir como anfitrião")) roomError=room.TakeOver(GetTickCount64());
@@ -178,6 +190,7 @@ inline void RoomMenu(ghost::Options& options) {
     }
     ImGui::SameLine();
     ImGui::Text("%s   /   %s",modes[grid.mode],grid.phase==lan::Lobby?"Livre":grid.phase==lan::Running?"Em prova":"Resultado");
+    if (room.host || room.found.name[0]) ImGui::TextDisabled("Sala   %s",room.host?room.DisplayName():room.found.name);
     if (grid.locked) ImGui::TextDisabled("Sala fechada para novas entradas");
     if (room.host && grid.phase==lan::Lobby && ImGui::CollapsingHeader("Administrar sala")) {
         bool locked=grid.locked!=0;
