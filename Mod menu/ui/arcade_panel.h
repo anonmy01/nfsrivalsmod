@@ -148,6 +148,39 @@ inline void Flush(lan::Tick now,bool force=false) {
     if (profilesDirty) profilesDirty=!hud::Store::WriteBytes(hud::store.path+L".lan1590",&profiles,sizeof(profiles));
     failed=run.dirty || season.dirty || leagueDirty || profilesDirty;
 }
+inline bool showServices=true;
+inline void GpsControls() {
+    ImGui::Text("%.2f km mapeados",atlas.meters/1000.);
+    ImGui::Checkbox("Oficinas e esconderijos no radar",&showServices);
+    if (!run.live) { ImGui::TextDisabled("Entre na pista para usar o GPS."); return; }
+    static const char* result="";
+    static lan::Tick until=0;
+    const auto now=GetTickCount64();
+    for (unsigned type:{2u,1u}) {
+        ImGui::PushID(int(type));
+        const auto* place=atlas.Closest(run.previous,type);
+        if (place) {
+            ImGui::Text("%s   %.0f m",placeTypes[type],lan::Distance(run.previous,place->position));
+            if (ImGui::Button("Ir")) Navigate(place->position);
+            ImGui::SameLine();
+        } else ImGui::TextDisabled("%s sem registro",placeTypes[type]);
+        if (!mapDamaged && ImGui::Button("Salvar aqui")) {
+            if (atlas.SaveService(run.previous,type)) {
+                Flush(now,true);
+                result=mapFailed?"Falha ao gravar mapa":"Local marcado";
+            } else result="Local repetido ou lista cheia";
+            until=now+3500;
+        }
+        ImGui::PopID();
+    }
+    if (ImGui::Button("Explorar fim de trecho")) {
+        lan::Point end{};
+        if (atlas.Frontier(run.previous,end)) { Navigate(end); until=0; }
+        else { result="Sem ponta conectada a 150 m ou mais"; until=now+3500; }
+    }
+    if (now<until) ImGui::TextWrapped("%s",result);
+    if (marked) ImGui::TextDisabled("%s · %.0f m em linha reta",path.empty()?"Direto":"Via mapa",lan::Distance(run.previous,destination));
+}
 inline void Update(const esp::Snapshot* world,lan::Tick now) {
     Load();
     const esp::Entity* player=nullptr;

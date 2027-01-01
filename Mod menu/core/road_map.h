@@ -37,7 +37,25 @@ struct Favorite {
     bool Valid() const { return roads::Valid(position) && type<4 && name[0] && !name[47]; }
 };
 static_assert(sizeof(Edge)==12 && sizeof(Favorite)==64);
+inline const char* Direction(const Point& from,const Point& heading,const Point& target,
+                             const std::vector<Point>& path,bool mirror) {
+    if (lan::Distance(from,target)<15) return "Chegou";
+    if (path.empty()) return "GPS direto";
+    if (std::hypot(heading[0],heading[2])<.01f) return "GPS";
+    size_t nearest=0;
+    for (size_t i=1;i<path.size() && i<24;++i)
+        if (lan::Distance(from,path[i])<lan::Distance(from,path[nearest])) nearest=i;
+    Point aim=target;
+    for (size_t i=nearest;i<path.size();++i)
+        if (lan::Distance(from,path[i])>=35) { aim=path[i]; break; }
+    const float x=aim[0]-from[0],z=aim[2]-from[2];
+    const float angle=std::atan2(heading[2]*x-heading[0]*z,heading[0]*x+heading[2]*z)*(mirror?-1.f:1.f);
+    if (std::abs(angle)>2.4f) return "Retorne";
+    if (std::abs(angle)<.38f) return "Em frente";
+    return angle>0?"Direita":"Esquerda";
+}
 struct Atlas {
+    double meters=0;
     static constexpr unsigned MaxEdges=150000,MaxPlaces=128;
     std::vector<Edge> edges;
     std::vector<Favorite> places;
@@ -104,6 +122,7 @@ struct Atlas {
         if (std::find(adjacent.begin(),adjacent.end(),second)!=adjacent.end()) return false;
         adjacent.push_back(second);
         nodes[second].neighbors.push_back(first);
+        meters+=lan::Distance(edge.first.Center(),edge.second.Center());
         edges.push_back(edge);
         dirty=true;
         return true;
@@ -131,6 +150,39 @@ struct Atlas {
             if (distance<radius) { radius=distance; best=index; }
         }
         return best;
+    }
+    const Favorite* Closest(const Point& from,unsigned type) const {
+        const Favorite* best=nullptr;
+        for (const auto& place:places)
+            if (place.type==type && (!best || lan::Distance(from,place.position)<lan::Distance(from,best->position))) best=&place;
+        return best;
+    }
+    bool SaveService(const Point& from,unsigned type) {
+        if (!Valid(from) || (type!=1 && type!=2) || places.size()>=MaxPlaces) return false;
+        for (const auto& place:places)
+            if (type==place.type && std::abs(from[1]-place.position[1])<=5 && lan::Distance(from,place.position)<30) return false;
+        Favorite item{from,type};
+        std::snprintf(item.name,sizeof(item.name),"%s %zu",type==1?"Esconderijo":"Oficina",places.size()+1);
+        places.push_back(item);
+        dirty=true;
+        return true;
+    }
+    bool Frontier(const Point& from,Point& out) const {
+        const int start=Nearest(from);
+        if (start<0) return false;
+        std::vector<unsigned char> seen(nodes.size());
+        std::vector<unsigned> pending{unsigned(start)};
+        seen[start]=1;
+        float best=1e30f;
+        for (size_t i=0;i<pending.size();++i) {
+            const auto& node=nodes[pending[i]];
+            if (node.neighbors.size()==1) {
+                const float distance=lan::Distance(from,node.center);
+                if (distance>=150 && distance<best) { best=distance; out=node.center; }
+            }
+            for (auto next:node.neighbors) if (!seen[next]) { seen[next]=1; pending.push_back(next); }
+        }
+        return best<1e30f;
     }
     std::vector<Point> Route(const Point& from,const Point& to) const {
         const int first=Nearest(from),last=Nearest(to);

@@ -449,6 +449,12 @@ void DrawRadarAndSelected(bool fresh,std::uint64_t now=GetTickCount64()) {
             marker(club::profiles.smooth?club::room.Visual(slot,now):row.car.pos,row.car.police?hud::Tint(prefs.police):peerTint,nick,true,slot);
         }
         if (const auto* gate=club::NextGate()) marker(*gate,goalTint,"CP",false);
+        if (club::showServices) for (unsigned type:{1u,2u}) {
+            const auto* poi=club::atlas.Closest(selected->position,type);
+            if (poi && lan::Distance(selected->position,poi->position)<=motion.range &&
+                (!club::marked || lan::Distance(club::destination,poi->position)>15))
+                marker(poi->position,type==1?accent:IM_COL32(240,196,70,255),type==1?"ESC":"OFI",false);
+        }
         if (club::marked) marker(club::destination,goalTint,"PIN",false);
         if (club::season.trial==arcade::Explore) for (unsigned index=0;index<club::season.tour.count;++index)
             if (!(club::season.visited&(1u<<index))) marker(club::season.tour.gates[index],goalTint,"?",false);
@@ -509,6 +515,12 @@ void DrawRadarAndSelected(bool fresh,std::uint64_t now=GetTickCount64()) {
         draw->AddText(at(12,276),white,label);
         sprintf_s(label,"%.0f m",nearestRear);
         rightText(276,white,label);
+#ifdef NFSMOD_LAN
+    } else if (club::marked && club::guidance && club::run.live) {
+        draw->AddText(at(11,274),accent,roads::Direction(club::run.previous,club::mapHeading,club::destination,club::path,prefs.mirror));
+        sprintf_s(label,"%.0f m",lan::Distance(club::run.previous,club::destination));
+        rightText(274,white,label);
+#endif
     } else {
         if (selected->speedKmhValid) sprintf_s(label,"%.0f km/h",selected->speedKmh);
         else sprintf_s(label,"-- km/h");
@@ -529,6 +541,7 @@ void DrawMapControls() {
     ImGui::Text("%zu trechos    ·    %zu locais",club::atlas.edges.size(),club::atlas.places.size());
     if (hud::Primary("Abrir mapa   [M]",-1)) { club::mapOpen=true; hud::closeMenu=true; }
     ImGui::Checkbox("Traçado, desnível e risco de colisão",&club::guidance);
+    if (ImGui::TreeNode("GPS e exploração")) { club::GpsControls(); ImGui::TreePop(); }
     if (club::run.live && ImGui::Button("Marcar posição atual")) club::Navigate(club::run.previous);
     if (club::marked && ImGui::Button("Remover destino")) club::ClearRoute();
     ImGui::Separator();

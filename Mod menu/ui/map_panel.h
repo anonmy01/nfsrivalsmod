@@ -48,6 +48,7 @@ inline void Map(const esp::Snapshot* world) {
     ImGui::Checkbox("Girar com o carro",&camera.rotate);
     ImGui::TextWrapped("Clique para marcar. Arraste para mover e use a roda para ampliar.");
     ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
+    if (ImGui::TreeNode("GPS e exploração")) { GpsControls(); ImGui::TreePop(); }
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(amber),"DESTINO");
     if (run.live && ImGui::Button("Minha posição")) Navigate(run.previous);
     if (marked) {

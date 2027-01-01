@@ -1,8 +1,18 @@
 # Memória do projeto Rivals
 
-Atualização em 31 de dezembro de 2026. A versão estável é a 15.90 com menu compacto. Os caminhos locais partem da pasta do jogo.
+Atualização em 1 de janeiro de 2027. A versão estável é a 15.90 com menu compacto. Os caminhos locais partem da pasta do jogo.
 
 ## Próxima retomada
+
+**01/01/2027 — Série 16.00 a 16.40 em desenvolvimento, branch dev/16.40.** Consulte VERSOES_16.md. Cinco etapas cumulativas de LAN, recuperação de sala, interface, telemetria e GPS. Compilação isolada em build/LAN_1640/dxgi.dll. Instalação e catálogo ativos continuam 15.90, sem troca de arquivos do jogo, sem novo backup ou ZIP. O alerta Phonzy do pacote anterior continua inconclusivo. Manter quarentena. Publicação da série somente em fontes, testes e documentação.
+
+**Verificação local.** 16.00 e 16.10 passaram no teste LAN. Na 16.40, COMPILAR_LAN.cmd concluiu os três testes C++ com UDP em loopback e dados simulados. Em build/QA1640, render_hud.bat passou após aguardar a geração dos objetos e check_panel_input.bat passou com mouse e F1. Sem evidência de log de jogo ou avaliação do jogador na série 16. Pendentes validação em dois PCs, orientação do GPS no carro, persistência dos locais e legibilidade em pista. O relato de funcionamento anterior é da 15.90.
+
+**31/12/2026 — Organização local da raiz.** De 29 arquivos soltos, 9 foram organizados em `Mod menu/backups/Organização 2026-12-31`. Consulte LEIA-ME.txt e Movimentações.csv para reverter. Documentação, idioma e recordes preservados. Scripts RESTAURAR_15_10 e RESTAURAR_15_20 agora em Restauração, com caminho ajustado e originais .fonte guardados. Conferidos os destinos, o caminho da raiz e SHA-256 dos quatro backups dos scripts, sem executar restauração ou jogo. Em Revisar antes de apagar ficaram o pacote 13.19, o .pending antigo e duas cópias extras dos scripts. Nada excluído. Instalação 15.90, log ativo e pastas do jogo inalterados.
+
+**Alerta do Defender anterior à organização.** O Defender colocou as cópias locais de RivalsMod.zip em quarentena, inclusive no clone de publicação. Não desfazer essa remoção automaticamente. O ZIP com sufixo alpha na raiz foi deixado intocado. Detecção Phonzy.B!ml ainda sem conclusão sobre falso positivo. A organização foi apenas local, sem novo pacote ou publicação.
+
+**31/12/2026 — Publicação confirmada.** main e tag v15.90 no GitHub apontam para 719dc81. ZIP verificado a partir do commit, com DLL e catálogo idênticos à instalação. SHA-256 do RivalsMod.zip A7DE25A71CDEE0D0C6E078917ED7791DB060B99972149E9C6ED50775A16F49F9.
 
 **31/12/2026 — 15.90 aprovada pelo jogador como “100% funcional” para publicação na main.** Base experimental 982275a. Mantida sem recompilar a DLL instalada 2C71E9CEDE5D3AD476605520AE419D6D89DD4E687170E09F3926547D55EE8A51 e o catálogo 6F358CED6D5F33760299005EAFEAA40AD3DCA8D16831E98576A1282C632E15A3. Pacote oficial RivalsMod.zip. README, guia, progresso e planejamento atualizados. Rollback da 15.30 em 3fb0cb1 e build/LAN_1590/Restaurar-15.30.zip. Sem troca da instalação ou novo backup. O rótulo interno alpha identifica a compilação testada. Sem logs novos ou indicação de quantos PCs o jogador usou. Os testes simulados de 30/12 estão abaixo. LAN própria com projeções, sem colisão nativa.
 

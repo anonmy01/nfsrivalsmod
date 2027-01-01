@@ -336,6 +336,21 @@ static void TestCareer() {
 }
 static void TestAtlas() {
     using nfsmod::roads::Atlas;
+    Atlas sample;
+    for (int i=0;i<25;++i) sample.Trace({i*8.f,0,0},{i*8.f+8,0,0});
+    sample.Trace({0,0,0},{8,0,0});
+    Point end{};
+    assert(sample.meters==200 && sample.Frontier({},end) && end[0]==200);
+    assert(!sample.Frontier({0,80,0},end));
+    assert(sample.SaveService({},2) && !sample.SaveService({8,0,0},2));
+    assert(sample.SaveService(end,2) && sample.SaveService({},1));
+    assert(sample.Closest({190,0,0},2)->position==end && !sample.Closest({},3));
+    const auto path=sample.Route({},end);
+    using nfsmod::roads::Direction;
+    assert(!std::strcmp(Direction({},{0,0,1},end,path,false),"Direita"));
+    assert(!std::strcmp(Direction({},{0,0,1},end,path,true),"Esquerda"));
+    assert(!std::strcmp(Direction({},{},end,{},false),"GPS direto"));
+    assert(!std::strcmp(Direction(end,{},end,path,false),"Chegou"));
     Atlas local,remote;
     local.Trace({-16,0,0},{16,0,0});
     local.Trace({16,0,0},{-16,0,0});
