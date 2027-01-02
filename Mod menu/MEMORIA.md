@@ -4,6 +4,8 @@ Atualização em 1 de janeiro de 2027. Versão estável instalada 16.40. Os cami
 
 ## Próxima retomada
 
+**01/01/2027 — N1 bloqueada.** Objetivo permanente registrado em AGENTS.md. AllDrive original e veículos nativos sem EA App. Consulta pública confirmou e12fb73. Verificador somente leitura rodou no PC A em PowerShell 7.7, teste offline passou e Node validou 17 observações da ficha. Windows PowerShell recusou o script sem assinatura. Sem mudanças de política. As duas cópias locais 1.1.2 têm tamanhos diferentes e não foram executadas. Sem busca multiplayer, segundo PC, log de pista ou confirmação de veículos nativos. Instalação 16.40 e backup preservados.
+
 **01/01/2027 — LAN nativa, N0 concluída por análise estática.** Ver [estudo](docs/LAN_NATIVA.md) e [ficha](docs/LAN_NATIVA.html). N1 bloqueada pela exigência do EA App em segundo plano no TurboRivals 1.1.2 (e12fb73). O jogador não pode usar o app. Aguardar suporte autorizado documentado antes de avançar. As duas cópias locais têm hashes diferentes e não foram executadas. Node validou as regras da ficha e Edge carregou 16 campos. Sem teste de sessão, log de pista ou novo relato de jogador. DLL 16.40, backup, saves e rede intactos.
 
 **01/01/2027 — Decisão de escopo.** O jogador quer manter a progressão no próprio jogo. Foram retiradas do planejamento as propostas de novos modos Arcade, expansão de carreira e expansão de replays. Não retomar essas ideias em versões futuras sem novo pedido. Revisados futuro.md e PROGRESSO.md. Mudança documental, sem alteração da 16.40, dos dados salvos ou do backup. Conferência por busca textual e revisão do diff, sem testes em pista.

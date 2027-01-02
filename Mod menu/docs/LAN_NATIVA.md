@@ -6,6 +6,26 @@ Queremos que cada jogador veja e toque o veículo do outro no mundo original, em
 
 [Ficha local](LAN_NATIVA.html) · [Plano do projeto](../../futuro.md) · [LAN clássica](LAN_1590.md)
 
+## N1 · resultado de 01/01/2027
+
+**Critério permanente do jogador** — multiplayer original AllDrive com veículos nativos, sem EA App, inclusive em segundo plano. A sala UDP do mod, uma projeção opaca, um servidor disponível ou o jogo aberto em modo solo não qualificam. N1 exige acesso à busca nativa nos dois computadores. N2 exige observar os veículos reais nos dois sentidos, com o overlay desligado.
+
+| Verificação | Evidência | Estado |
+|---|---|---|
+| Serviço oficial | A [página da EA](https://www.ea.com/games/need-for-speed/need-for-speed-rivals) informa o encerramento dos servidores online. | Indisponível |
+| Cliente compatível | A main pública do Turbo aponta para e12fb73. O guia exige o EA App. O caminho alternativo de inicialização pela Steam não tem conexão comprovada segundo o próprio autor. | Bloqueado |
+| PC A | NFS14.exe 1.4.0.0 e DLL da 16.40 conferidos. Os TurboRivals locais de mesma versão têm 2.831.526 e 5.598.295 bytes. O Windows não identificou assinatura Authenticode em nenhum dos dois. Isso não determina a origem da diferença. | Inventário concluído, busca não testada |
+| PC B | Nenhuma sessão nem relatório de outro PC nesta rodada. | Pendente |
+| Entidades | Nenhuma partida ou troca de modelo observada nesta rodada. | N2 não iniciada |
+
+### Repetir o diagnóstico
+
+Em PowerShell 7, na pasta Mod menu da instalação, execute **./tools/Verificar-N1.ps1 -Posto A**. No segundo PC, use **-Posto B**. O posto é só um rótulo. A opção **-ConsultarGitHub** consulta apenas a referência pública da main pelo Git, sem transmitir dados do inventário. Sem essa opção, a execução é local. O script não abre o jogo ou o Turbo, não lê contas, saves ou logs e não modifica a rede.
+
+Uma nova revisão pede reavaliação do suporte documentado. Sem consulta válida, o resultado público fica indeterminado. A revisão conhecida segue bloqueada. Nenhum resultado do inventário autoriza avançar automaticamente. O teste de abrir o cliente só faz sentido depois de comprovado suporte ao requisito. A ficha separa a evidência documental e os resultados de A e B.
+
+[Verificador](../tools/Verificar-N1.ps1) · [Teste offline](../tests/test_n1.ps1). Testado com PowerShell 7.7.0. O Windows PowerShell local recusou o script sem assinatura. Nenhuma alteração de política.
+
 ## O que aprendemos
 
 | Pergunta | Evidência | Consequência |
@@ -47,4 +67,4 @@ Enquanto N1 estiver bloqueada, validar separadamente a LAN clássica com perda d
 - NFS14.exe informa versão 1.4.0.0. As cópias em lan/Direto e lan/DiretoLocal informam 1.1.2 e têm hashes SHA-256 diferentes. A causa não foi determinada. Nenhuma foi executada. Conferir procedência antes de qualquer uso futuro.
 - Referência fixada na revisão [e12fb73](https://github.com/Turbotoster7/TurboRivals/tree/e12fb73b11c1a27fa3a8c682db283608087f534a). Leitura de fontes e testes, sem executar os testes do Turbo ou iniciar serviços.
 - Baixe a [ficha HTML](LAN_NATIVA.html) ou abra o arquivo local. Marque somente o que foi observado. Salve cada rodada em PDF antes de fechar. O formulário não acessa o cliente, o servidor ou os dados das contas.
-- Teste com **node tests/test_lan_nativa.cjs** dentro de Mod menu. Verificados a lógica das etapas e os 16 campos no navegador. Sem conexão real entre jogadores, teste de física ou alteração de rede.
+- Teste com **node tests/test_lan_nativa.cjs** dentro de Mod menu. Verificados a lógica das sete etapas e os 17 campos em teste automatizado. Sem conexão real entre jogadores, teste de física ou alteração de rede.

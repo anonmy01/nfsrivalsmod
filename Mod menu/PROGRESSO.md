@@ -6,7 +6,7 @@
 
 **15.90 aprovada pelo jogador em 31/12.** Menu lateral compacto, perfis LAN, controle de vagas, diagnóstico, retomada manual de sala, estatísticas e projeção suavizada. [Guia da versão](docs/LAN_1590.md). A sessão nativa com colisões segue em pesquisa.
 
-**LAN nativa · 01/01/2027.** [Estudo e critérios N0–N7](docs/LAN_NATIVA.md). N0 concluída. N1 bloqueada pela dependência do EA App. A ficha registra observações dos participantes.
+**LAN nativa · 01/01/2027.** [Estudo e critérios N0–N7](docs/LAN_NATIVA.md). N0 concluída. N1 bloqueada pela dependência do EA App. Inventário do PC A concluído. Busca AllDrive não testada em A ou B. A ficha separa os resultados e exige veículos nativos na N2.
 
 ## Histórico até a 15.30
 

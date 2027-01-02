@@ -8,6 +8,10 @@ Leia `MEMORIA.md` nesta pasta ao retomar o projeto. Comece por “Próxima retom
 
 O pedido de 15/12/2026 inclui manter `anonmy01/nfsrivalsmod` privado atualizado a cada entrega solicitada. Consulte a seção “Publicação no GitHub” da memória. Confira as alterações remotas antes de editar e preserve as mudanças dos dois computadores. Inclua fontes, testes e documentação pertinentes. Atualize os arquivos de instalação ao entregar uma nova versão. Confirme o envio e informe o que ficou pendente. A lista de ideias continua sendo apenas contexto.
 
+## Objetivo da LAN nativa
+
+Priorizar o multiplayer original AllDrive e veículos nativos do jogo, sem usar o EA App nem em segundo plano. Exigir evidência de busca nativa nos dois PCs e comprovação separada dos modelos sem overlay. Manter a LAN clássica como recurso independente. Consulte docs/LAN_NATIVA.md antes de avançar.
+
 ## Notas de atualização
 
 A cada publicação, escreva uma nota em português no início de CHANGELOG.md na raiz do repositório publicado. Inclua versão, data, mudanças percebidas pelo jogador e instruções de atualização quando necessárias. Preserve as notas anteriores, destaque as novidades no README e use o resumo na tag anotada. Evite listas de commits e seções vazias.
