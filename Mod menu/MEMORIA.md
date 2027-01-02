@@ -4,6 +4,8 @@ Atualização em 1 de janeiro de 2027. Versão estável instalada 16.40. Os cami
 
 ## Próxima retomada
 
+**01/01/2027 — LAN nativa, N0 concluída por análise estática.** Ver [estudo](docs/LAN_NATIVA.md) e [ficha](docs/LAN_NATIVA.html). N1 bloqueada pela exigência do EA App em segundo plano no TurboRivals 1.1.2 (e12fb73). O jogador não pode usar o app. Aguardar suporte autorizado documentado antes de avançar. As duas cópias locais têm hashes diferentes e não foram executadas. Node validou as regras da ficha e Edge carregou 16 campos. Sem teste de sessão, log de pista ou novo relato de jogador. DLL 16.40, backup, saves e rede intactos.
+
 **01/01/2027 — Decisão de escopo.** O jogador quer manter a progressão no próprio jogo. Foram retiradas do planejamento as propostas de novos modos Arcade, expansão de carreira e expansão de replays. Não retomar essas ideias em versões futuras sem novo pedido. Revisados futuro.md e PROGRESSO.md. Mudança documental, sem alteração da 16.40, dos dados salvos ou do backup. Conferência por busca textual e revisão do diff, sem testes em pista.
 
 **01/01/2027 — Publicação confirmada.** main e tag anotada v16.40 apontam para 9d6696f no GitHub. Pacote conferido no commit e notas em CHANGELOG.md.

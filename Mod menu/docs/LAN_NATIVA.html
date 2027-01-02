@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>RivalsMod • Teste de LAN nativa</title>
+<style>
+*{box-sizing:border-box}body{background:#09121a;color:#eef5fb;font:16px/1.5 system-ui;margin:0 auto;padding:5vw;max-width:960px}
+b,h2{color:#4de5cd}h1{font-size:clamp(28px,5vw,42px);margin:10px 0}h2{font-size:18px}p{color:#bfd1df}
+section,header{background:#112130;border:1px solid #263c50;padding:18px;margin:16px 0;border-radius:12px}
+label{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #2a4052}
+select,button{background:#192f41;color:white;border:1px solid #466079;border-radius:6px;padding:9px;font:inherit}
+button{cursor:pointer}button:first-of-type{background:#4de5cd;color:#07161c;font-weight:bold}output{display:block;font-weight:600;margin-bottom:14px}
+@media(max-width:550px){label{align-items:stretch;flex-direction:column}}
+@media print{body,section,header,h2,p,b,select{color:black;background:white}button{display:none}section{break-inside:avoid}}
+</style>
+<b>RIVALSMOD　 /　 LABORATÓRIO</b>
+<h1>LAN nativa sem EA App</h1>
+<p>Uma ficha por rodada. Use uma instalação autorizada e a mesma versão em todos os PCs. Marque “Sim” só com confirmação de todos os participantes. A ficha não testa o jogo automaticamente.</p>
+<header><output id="status" aria-live="polite"></output>
+<button id="print">Salvar em PDF</button> <button id="clear">Recomeçar</button>
+<p>Funciona offline. Os dados ficam nesta tela e se perdem ao fechar. Não registre credenciais, identificadores ou arquivos de progresso.</p></header>
+<main></main>
+<script>
+const etapas=[
+['N1 • Dependência do cliente','Há suporte documentado ao multiplayer sem EA App para esta edição licenciada?','Nos dois PCs, o cliente chega à busca nativa sem usar o EA App, inclusive em segundo plano?'],
+['N2 • Sessão e presença','Dois PCs sem o overlay compartilham a mesma sessão e se veem em movimento por dez minutos?','Os modelos e a troca de veículo na garagem aparecem corretamente nos dois lados?'],
+['N3 • Física','Contato lateral e impacto frontal alteram a trajetória de ambos de forma coerente?','Danos e reparos correspondem nas duas telas?','Os efeitos de nitro aparecem nos dois lados?'],
+['N4 • Mundo','O mesmo trânsito reage ao encontro nos dois PCs?','Os policiais e a perseguição são compartilhados?','Um evento original começa e termina com resultados coerentes?'],
+['N5 • Recuperação e escala','Um convidado sai e retorna sem duplicar sua vaga?','Com três PCs, o anfitrião da partida sai e os demais continuam juntos com o servidor ativo?','Seis jogadores permanecem juntos por dez minutos?'],
+['N6 • Convivência com o mod','Com o RivalsMod ativo, há um único carro e marcador por participante, sem projeção duplicada?','Após sair e reabrir, o progresso original e a LAN clássica continuam funcionando?'],
+['N7 • Independência de internet','Em nova inicialização autorizada, sem acesso à internet e com LAN ativa, dois PCs repetem presença e colisões sem EA App?']
+];
+function resumo(values){
+ let i=0;
+ for(const [title,...items] of etapas){
+  const answers=values.slice(i,i+items.length);
+  if(answers.includes('nao'))return title+' — bloqueado. Registre a falha antes de avançar.';
+  if(answers.length!==items.length||answers.some(v=>v!=='sim'))return title+' — falta comprovação.';
+  i+=items.length;
+ }
+ return 'Rodada completa segundo os participantes. Repita invertendo os papéis antes de integrar.';
+}
+const root=document.querySelector('main');
+for(const [title,...items] of etapas){
+ const section=document.createElement('section');
+ const heading=document.createElement('h2');heading.textContent=title;section.append(heading);
+ for(const item of items){
+  const label=document.createElement('label');label.textContent=item;
+  const select=document.createElement('select');
+  for(const [value,text] of [['','Pendente'],['sim','Sim'],['nao','Não']])select.add(new Option(text,value));
+  label.append(select);section.append(label);
+ }
+ root.append(section);
+}
+const fields=Array.from(root.querySelectorAll('select'));
+function update(){document.querySelector('#status').textContent=resumo(fields.map(s=>s.value))}
+root.onchange=update;update();
+document.querySelector('#clear').onclick=()=>{if(confirm('Limpar esta rodada?')){fields.forEach(s=>s.value='');update()}};
+document.querySelector('#print').onclick=()=>window.print();
+</script></html>

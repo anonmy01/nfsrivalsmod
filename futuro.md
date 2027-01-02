@@ -29,9 +29,9 @@ A progressão fica a cargo do jogo. O planejamento prioriza a experiência na pi
 
 ## Native LAN
 
-### Objetivo
+**N0 concluída · N1 bloqueada.** A edição 1.1.2 do TurboRivals requer o EA App em segundo plano. O objetivo exige independência desse aplicativo em todos os PCs. O servidor local sozinho não resolve a inicialização do cliente.
 
-Dois a seis computadores em rede local, com modelos originais, colisões, danos e efeitos nativos. Investigar funcionamento sem internet e sem launcher manual, respeitando requisitos de licenciamento e autenticação. Não presumir que uma identidade local substitui a conta exigida pelo cliente.
+[Estudo técnico e etapas N0–N7](Mod%20menu/docs/LAN_NATIVA.md) · [Ficha de validação offline](Mod%20menu/docs/LAN_NATIVA.html)
 
 ### Arquitetura
 
@@ -41,6 +41,7 @@ flowchart TD
  A --> C[Native LAN experimental]
  C --> D[Servidor local compatível]
  D --> E[Sessão original do jogo]
+ H[Cliente autorizado sem EA App - pendente] --> E
  E --> F[DirtySDK e Frostbite]
  F --> G[Entidades e física nativas: validar]
 ```
@@ -56,25 +57,9 @@ A LAN atual transmite telemetria e desenha fantasmas ImGui; não cria entidades 
 | Controlar entidades físicas próprias via DLL | 10/10 | Pesquisa de entidades, autoridade e física |
 | Recriar multiplayer completo | 10/10 | Último recurso, alto risco |
 
-### Fontes técnicas
+### Próxima decisão
 
-- [TurboRivals](https://github.com/Turbotoster7/TurboRivals) — verificar licença MIT e preservar avisos de copyright ao reutilizar código.
-- [lobby.py](https://github.com/Turbotoster7/TurboRivals/blob/main/proto-lab/lobby.py): sessões, vagas, matchmaking, migração.
-- [blaze.py](https://github.com/Turbotoster7/TurboRivals/blob/main/proto-lab/blaze.py): Fire2, TDF e mensagens de sessão.
-- [player_store.py](https://github.com/Turbotoster7/TurboRivals/blob/main/proto-lab/player_store.py): estatísticas persistentes.
-- [ea_identity.py](https://github.com/Turbotoster7/TurboRivals/blob/main/proto-lab/ea_identity.py): identidade e associação de saves; IDs sintéticos podem causar perda aparente de progresso.
-- [commands.py](https://github.com/Turbotoster7/TurboRivals/blob/main/launcher/commands.py): processos, portas, adaptadores, firewall e diagnóstico.
-- [Testes](https://github.com/Turbotoster7/TurboRivals/tree/main/tests) e [protocolo](https://github.com/Turbotoster7/TurboRivals/blob/main/docs/protocol.md).
-
-### Plano de investigação
-
-1. Auditar dependências e licença; identificar versão do mod loader.
-2. Registrar hash SHA-256 e versão do NFS14.exe; verificar disponibilidade dos componentes de rede sem alterar a DLL estável.
-3. Testar servidor e sessão em ambiente autorizado, primeiro sem RivalsMod; verificar requisitos de conta e persistência.
-4. Validar dois PCs, modelos reais, colisões frontais/laterais, danos, troca de carro, garagem e perseguições.
-5. Testar coexistência com dxgi.dll, radar, telemetria e campeonatos; manter fantasmas como alternativa.
-6. Investigar desconexão, migração, trânsito, seis jogadores e operação sem internet.
-7. Integrar interface somente após prova de conceito; Python auxiliar inicialmente, C++ posteriormente se necessário.
+Aguardar suporte documentado para entrar no multiplayer sem o EA App. Quando disponível, validar dois PCs sem o overlay antes de testar colisões, mundo compartilhado, migração, seis jogadores e integração ao mod.
 
 ## Melhorias por área
 
