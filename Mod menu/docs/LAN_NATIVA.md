@@ -4,7 +4,7 @@
 
 Queremos que cada jogador veja e toque o veículo do outro no mundo original, em rede local, sem depender do EA App em nenhum PC. O TurboRivals estudado exige o aplicativo em segundo plano. Não encontrei suporte documentado para a mesma sessão sem ele nesta edição. A viabilidade permanece aberta, sem previsão de entrega.
 
-[Ficha local](LAN_NATIVA.html) · [Plano do projeto](../../futuro.md) · [LAN clássica](LAN_1590.md)
+[Análise REA e testes N1.1](TURBO_N11.md) · [Ficha local](LAN_NATIVA.html) · [Plano do projeto](../../futuro.md) · [LAN clássica](LAN_1590.md)
 
 ## N1 · resultado de 01/01/2027
 
@@ -65,6 +65,6 @@ Enquanto N1 estiver bloqueada, validar separadamente a LAN clássica com perda d
 ## Evidência local e limites
 
 - NFS14.exe informa versão 1.4.0.0. As cópias em lan/Direto e lan/DiretoLocal informam 1.1.2 e têm hashes SHA-256 diferentes. A causa não foi determinada. Nenhuma foi executada. Conferir procedência antes de qualquer uso futuro.
-- Referência fixada na revisão [e12fb73](https://github.com/Turbotoster7/TurboRivals/tree/e12fb73b11c1a27fa3a8c682db283608087f534a). Leitura de fontes e testes, sem executar os testes do Turbo ou iniciar serviços.
+- Referência fixada na revisão [e12fb73](https://github.com/Turbotoster7/TurboRivals/tree/e12fb73b11c1a27fa3a8c682db283608087f534a). Na N0 houve somente leitura. Na N1.1 foram executados testes offline selecionados, sem iniciar serviços.
 - Baixe a [ficha HTML](LAN_NATIVA.html) ou abra o arquivo local. Marque somente o que foi observado. Salve cada rodada em PDF antes de fechar. O formulário não acessa o cliente, o servidor ou os dados das contas.
 - Teste com **node tests/test_lan_nativa.cjs** dentro de Mod menu. Verificados a lógica das sete etapas e os 17 campos em teste automatizado. Sem conexão real entre jogadores, teste de física ou alteração de rede.

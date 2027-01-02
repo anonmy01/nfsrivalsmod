@@ -1,8 +1,10 @@
 # Memória do projeto Rivals
 
-Atualização em 1 de janeiro de 2027. Versão estável instalada 16.40. Os caminhos locais partem da pasta do jogo.
+Atualização em 2 de janeiro de 2027. Versão estável instalada 16.40. Os caminhos locais partem da pasta do jogo.
 
 ## Próxima retomada
+
+**02/01/2027 — [N1.1, estudo REA](docs/TURBO_N11.md).** A pasta TurboRivals-main corresponde aos 89 arquivos de e12fb73. REA 6.4.0 analisou a interface, e o código Python foi cruzado com os testes. Passaram 9 testes JS selecionados, 13 de busca, 5 de retomada e 4 ensaios próprios. Em simulação, a busca padrão não inseriu o novo piloto na sala migrada mesmo com vagas. N1 permanece bloqueada pelo requisito do EA App. Sem jogo, servidor ativo, prova em dois PCs, novo log de pista ou relato do jogador. Versão instalada 16.40, backup e saves preservados.
 
 **01/01/2027 — N1 bloqueada.** Objetivo permanente registrado em AGENTS.md. AllDrive original e veículos nativos sem EA App. Consulta pública confirmou e12fb73. Verificador somente leitura rodou no PC A em PowerShell 7.7, teste offline passou e Node validou 17 observações da ficha. Windows PowerShell recusou o script sem assinatura. Sem mudanças de política. As duas cópias locais 1.1.2 têm tamanhos diferentes e não foram executadas. Sem busca multiplayer, segundo PC, log de pista ou confirmação de veículos nativos. Instalação 16.40 e backup preservados.
 

@@ -8,6 +8,8 @@
 
 **LAN nativa · 01/01/2027.** [Estudo e critérios N0–N7](docs/LAN_NATIVA.md). N0 concluída. N1 bloqueada pela dependência do EA App. Inventário do PC A concluído. Busca AllDrive não testada em A ou B. A ficha separa os resultados e exige veículos nativos na N2.
 
+**N1.1 · 02/01/2027.** [Análise da pasta TurboRivals e 31 testes offline](docs/TURBO_N11.md). Confirmar a mesma sala após migração antes de declarar reconexão. Não há evidência nova de veículos nativos sem EA App.
+
 ## Histórico até a 15.30
 
 **Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 8) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** A **15.30 · Campos vivos da Fase D** foi instalada em 19/12, validada em pista pelo jogador em 21/12 ("testei tudo") e publicada no GitHub no mesmo dia; decisão de manter a 15.30. Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
