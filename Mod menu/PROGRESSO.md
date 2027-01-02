@@ -8,11 +8,11 @@
 
 ## Histórico até a 15.30
 
-**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 11) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** A **15.30 · Campos vivos da Fase D** foi instalada em 19/12, validada em pista pelo jogador em 21/12 ("testei tudo") e publicada no GitHub no mesmo dia; decisão de manter a 15.30. Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
+**Por onde retomar** — A 15.10 foi validada em pista nos dois PCs pelo jogador (17/12). A **15.20 · Telemetria avançada** foi reinstalada em 19/12 após revisão: a primeira instalação (18/12) falhou em pista nas quatro frentes novas e foi revertida pelo jogador; a auditoria contra `nfs14estudos` (ver seção 8) confirmou a base 15.10 e apontou os defeitos nas rotas novas, que foram corrigidos. **Validada em pista pelo jogador em 19/12 ("tudo funcionou perfeitamente"); instalada e publicada no GitHub (`3e6b09e`) no mesmo dia.** A **15.30 · Campos vivos da Fase D** foi instalada em 19/12, validada em pista pelo jogador em 21/12 ("testei tudo") e publicada no GitHub no mesmo dia; decisão de manter a 15.30. Pendente: instalar no segundo PC. A lista de ideias fora destas quatro etapas serve como contexto.
 
 1. **LAN 4.0 · implementada** — Posição do fantasma, iluminação, rodas, manobras, reconexão e campeonato persistente. Falta validar em pista.
 2. **Mapa inteligente · 15.10 instalada** — Estradas persistentes, sincronização LAN, destinos, rotas, locais de cadastro manual e zoom. **Validada em pista nos dois PCs pelo jogador em 17/12.**
-3. **Telemetria avançada · 15.20 revisada (19/12) + 15.30 campos vivos (21/12)** — Validação de marcha, RPM e nitro, poderes equipados, HP por papel, nitro com números reais e diagnóstico de câmera (ver seção 11; a reconstrução de VP foi removida na revisão). A 15.30 acrescentou nitro em uso (`S+0x4C0`), ficha do config NOS, entrada viva, velocidade escalar, rotação, força de frenagem e fallback de saúde `S+0x2D0`. **Validada em pista pelo jogador em 21/12.**
+3. **Telemetria avançada · 15.20 revisada (19/12) + 15.30 campos vivos (21/12)** — Validação de marcha, RPM e nitro, poderes equipados, HP por papel, nitro com números reais e diagnóstico de câmera (ver seção 8; a reconstrução de VP foi removida na revisão). A 15.30 acrescentou nitro em uso (`S+0x4C0`), ficha do config NOS, entrada viva, velocidade escalar, rotação, força de frenagem e fallback de saúde `S+0x2D0`. **Validada em pista pelo jogador em 21/12.**
 4. **Interface 4.0** — Reformular o menu, personalizar temas, editar o HUD por arraste e criar central de notificações e painel de diagnóstico e desempenho.
 
 | Etapa | Situação | Próxima evidência útil |
@@ -33,14 +33,13 @@ Uma caixa marcada indica que o recurso descrito existe na versão indicada. As c
 | --- | --- | --- |
 | 1 | Preservar os componentes XYZ da velocidade | Distinguir direção do carro e sentido do movimento |
 | 2 | Validar RPM, marcha, ré, neutro e nitro | Instrumentos coerentes com a pista |
-| 3 | Identificar perseguição e fuga | Melhorar Fugitivo e desafios policiais |
+| 3 | Identificar perseguição e fuga | Exibir o estado da perseguição no HUD |
 | 4 | Distinguir garagem, pausa e carregamento | Pausar leituras e cronômetros quando fizer sentido |
 | 5 | Confirmar inclinação e rotação | Alinhar o fantasma com rampas e curvas |
-| 6 | Investigar acelerador, freio e direção | Analisar manobras e comparar voltas |
-| 7 | Investigar eventos e checkpoints | Integrar a carreira às provas originais |
+| 6 | Investigar acelerador, freio e direção | Analisar manobras na pista |
+| 7 | Investigar eventos e checkpoints | Identificar o andamento das provas originais |
 | 8 | Validar o mapa entre partidas | Explorar e navegar por trajetos conhecidos |
 | 9 | Melhorar a sincronização da LAN | Reduzir saltos e preservar o progresso após quedas |
-| 10 | Salvar campeonatos e rivalidades | Continuar a disputa em outro dia |
 
 ## 1. O que existe na 14.00
 
@@ -143,32 +142,9 @@ Fugitivo usa proximidade e velocidade como aproximação. Os dados de configura�
 - [ ] Permitir revanche, convites, votação da próxima prova e modo espectador.
 - [ ] Criar classificação por veículo, corridas por equipes e provas com várias voltas.
 - [ ] Definir penalidades por atalhos e largada antecipada. Hoje a largada pode ser cancelada.
-- [ ] Compartilhar biblioteca de percursos, fantasmas e recordes diretamente pela LAN. A rota ativa já é enviada pelo anfitrião.
+- [ ] Compartilhar biblioteca de percursos e recordes diretamente pela LAN. A rota ativa já é enviada pelo anfitrião.
 
-## 4. Vinte propostas de modos Arcade
-
-- [ ] **Bomba-relógio** — Manter uma velocidade mínima crescente.
-- [ ] **Rei da velocidade** — Acumular o maior tempo acima da meta.
-- [ ] **Polícia e ladrão** — Alternar entre perseguidor e fugitivo por rodada.
-- [ ] **Melhor de cinco** — Disputar cinco modalidades com placar único.
-- [ ] **Precisão** — Cruzar os pontos na velocidade solicitada.
-- [ ] **Combo infinito** — Encadear manobras para aumentar a pontuação.
-- [ ] **Maratona** — Percorrer a maior distância no tempo disponível.
-- [ ] **Resistência** — Completar várias voltas dentro do limite de tempo.
-- [ ] **Reação** — Comparar a resposta de cada jogador ao sinal de largada.
-- [ ] **Drift livre** — Pontuar por duração e ângulo sem o limite da prova atual.
-- [ ] **Saltos** — Medir distância e tempo no ar.
-- [ ] **Radar de velocidade** — Comparar velocidades em pontos específicos.
-- [ ] **Caça ao tesouro** — Encontrar destinos escondidos pelo mapa.
-- [ ] **Cooperativo** — Cumprir objetivos conjuntos com outro jogador.
-- [ ] **Direção perfeita** — Percorrer uma distância sem receber danos.
-- [ ] **Comboio** — Manter os carros próximos durante um percurso.
-- [ ] **Eliminação** — Eliminar periodicamente o último colocado.
-- [ ] **Dominação** — Conquistar regiões e pontos do mapa.
-- [ ] **Desafio diário** — Variar a prova de cada dia além das metas de carreira.
-- [ ] **Aleatório** — Sortear veículo recomendado, rota e modalidade.
-
-## 5. Radar 5.0 e mapa inteligente
+## 4. Radar 5.0 e mapa inteligente
 
 - [x] **15.10** — Salvar estradas percorridas entre partidas e combinar descobertas via LAN.
 - [x] **15.10** — Conectar trechos pela célula XYZ comum, separando níveis de altura diferentes.
@@ -182,26 +158,7 @@ Fugitivo usa proximidade e velocidade como aproximação. Os dados de configura�
 - [ ] Mostrar mapa de calor, cobertura das rotas conhecidas e regiões mais visitadas.
 - [ ] Registrar maiores velocidades por estrada e melhores tempos por trecho.
 
-## 6. Carreira 2.0
-
-- [ ] Criar perfis de carreira independentes, patentes e progressão separada de policial e corredor.
-- [ ] Adicionar árvore de conquistas, desafios secretos e missões diárias e semanais variadas.
-- [ ] Criar temporadas, prestígio, títulos e emblemas.
-- [ ] Permitir compra de personalizações com créditos exclusivos do mod.
-- [ ] Manter ranking familiar e histórico permanente de rivalidade e sequência de vitórias.
-- [ ] Consolidar por veículo e no total a quilometragem, o tempo de jogo e a velocidade máxima.
-- [ ] Registrar perseguições, fugas e maior distância sem colisões.
-
-## 7. Replay 2.0
-
-- [ ] Gravar recordes automaticamente e organizar a biblioteca por nome, data e carro.
-- [ ] Reproduzir trajetórias no mapa em câmera lenta e acelerada.
-- [ ] Comparar dois fantasmas simultaneamente, inclusive de carros diferentes.
-- [ ] Exibir gráficos de velocidade, pontos de frenagem, curvas lentas e comparação de aceleração.
-- [ ] Mostrar diferença contínua de tempo entre parciais e destacar trechos de ganho ou perda.
-- [ ] Exportar estatísticas em CSV e sincronizar recordes e voltas pela LAN.
-
-## 8. Interface 4.0
+## 5. Interface 4.0
 
 Manter o HUD compacto e discreto. O jogador prefere evitar um velocímetro esportivo.
 
@@ -213,7 +170,7 @@ Manter o HUD compacto e discreto. O jogador prefere evitar um velocímetro espor
 - [ ] Criar central de notificações, sons opcionais e tutorial inicial.
 - [ ] Oferecer restauração, exportação e importação de perfis.
 
-## 9. Desempenho e estabilidade
+## 6. Desempenho e estabilidade
 
 - [ ] Medir tempo por módulo, FPS, memória e CPU em percursos comparáveis. Incluir HUD visível, `F1` e uma sessão sem a DLL. `F1` mantém o mod carregado.
 - [ ] Identificar operações demoradas e comparar com quedas de FPS no mesmo instante.
@@ -225,7 +182,7 @@ Manter o HUD compacto e discreto. O jogador prefere evitar um velocímetro espor
 - [x] Salvar conquistas importantes imediatamente. **Já implementado** — `club::Flush` recebe `force` no mesmo quadro em que surge mensagem de conquista (`season.message`) ou melhor tempo (`reward || best` em `ui/arcade_panel.h:145`), contornando o intervalo periódico de 15 s. Verificado em 19/12.
 - [ ] Oferecer diagnóstico avançado com gráficos e relatório ao encerrar o jogo.
 
-## 10. Central de telemetria
+## 7. Central de telemetria
 
 Proposta de painel opcional. Os números abaixo são exemplos de apresentação fictícios.
 
@@ -240,7 +197,7 @@ Proposta de painel opcional. Os números abaixo são exemplos de apresentação 
 - [x] Cronometrar 0–100, 0–200 e 100–200 km/h (sessão do veículo; já existia antes da 15.20).
 - [x] **Fase A da 15.30 (19/12)** — Frenagem 100→~0 no painel da sessão: integração começa no cruzamento exato dos 100 km/h e guarda a parada mais curta até ~3 km/h; reacelear, trocar de carro ou perder o sinal aborta a medição, e paradas abaixo de 10 m (típicas de colisão) são descartadas. Recordes por modelo persistidos em `%LOCALAPPDATA%\RivalsMod\interface.dat.recordes` (0-100, 0-200, 100-200, frenagem, velocidade máxima; chave é o nome do modelo, com recuperação `.bak` como os demais arquivos) e exibidos em "Recordes salvos" com botão para apagar os do modelo. Compilado e testado localmente; confirmação em pista pendente.
 
-## 11. Telemetria avançada 15.20 (em andamento)
+## 8. Telemetria avançada 15.20 (em andamento)
 
 Aprovada pelo jogador em 17/12 a partir de `nfs14estudos\MOD_MENU_OFFSETS_REFERENCE.md` (offsets validados por análise estática, ainda sem confirmação em runtime). Ponto de restauração `base_15_10` disponível para reversão. Escopo aprovado:
 
